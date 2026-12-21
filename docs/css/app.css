@@ -184,3 +184,22 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 @media (min-width: 560px) { .thumb { width: 128px; height: 96px; } }
 .switch { cursor: pointer; }
 .switch input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+/* ---------- Phase 3 ---------- */
+.vote.info svg { stroke-width: 1.8; }
+.details {
+  margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--chip);
+  font-size: 14px; display: flex; flex-direction: column; gap: 6px;
+}
+.details p { margin: 0; }
+.tier {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px;
+  background: var(--chip-on); color: var(--text); vertical-align: 1px;
+}
+.tier-1 { background: color-mix(in srgb, #1e9e5a 22%, transparent); }
+.tier-2 { background: color-mix(in srgb, #2f5bd3 20%, transparent); }
+.tier-3 { background: color-mix(in srgb, #d38b2f 25%, transparent); }
+.tier-4 { background: color-mix(in srgb, var(--danger) 25%, transparent); }
+details summary { cursor: pointer; color: var(--accent); font-size: 14px; margin: 10px 0 6px; }
+.sources .source-row { border-top: 1px solid var(--border); padding: 6px 0; }
+.sources .hint { margin: 2px 0 0; font-size: 12.5px; }

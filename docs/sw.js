@@ -1,7 +1,7 @@
 // Service worker: offline app shell + last-seen feed.
 // Strategy: network first (always fresh when online), cache fallback (works offline).
 // Bump VERSION when the list of shell files changes.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `xyznews-${VERSION}`;
 const SHELL = [
   './',
@@ -38,7 +38,9 @@ self.addEventListener('fetch', (event) => {
   // Store without the query string so cache-busted feed URLs share one cache entry.
   const key = url.origin + url.pathname;
   event.respondWith(
-    fetch(req)
+    // cache: 'no-cache' revalidates with the server every time (cheap 304s), so a new deploy is never
+    // mixed with stale files from the browser's HTTP cache.
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();

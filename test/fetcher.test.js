@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dedupe, titleTokens, similarTitles } from '../fetcher/lib/dedupe.js';
 import { passesGate, gateSources, gateItems } from '../fetcher/lib/gate.js';
-import { canonicalUrl, toPlainText, truncate, assignTopics, compileTopicKeywords, normalizeEntry, pickImage } from '../fetcher/lib/normalize.js';
+import { canonicalUrl, toPlainText, truncate, assignTopics, compileTopicKeywords, normalizeEntry, pickImage, detectLabel } from '../fetcher/lib/normalize.js';
 import { buildItems, buildMeta } from '../fetcher/lib/build.js';
 import { validateConfig, flattenTopics } from '../fetcher/lib/config.js';
 
@@ -94,6 +94,16 @@ test('pickImage prefers wide media images and skips tracking pixels', () => {
   assert.equal(pickImage({ 'media:thumbnail': [{ $: { url: 'https://ichef.bbci.co.uk/ace/standard/240/p/a.jpg', width: '240' } }] }, src), 'https://ichef.bbci.co.uk/ace/standard/480/p/a.jpg');
   assert.equal(pickImage({ content: '<img src="http://insecure.x/a.jpg">' }, src), null);
   assert.equal(pickImage({}, { type: 'podcast' }, 'https://p.x/show.jpg'), 'https://p.x/show.jpg');
+});
+
+test('detectLabel finds opinion pieces by path, category or title', () => {
+  assert.equal(detectLabel({}, 'https://www.theguardian.com/commentisfree/2026/dec/21/x', 'A view'), 'opinion');
+  assert.equal(detectLabel({}, 'https://www.haaretz.com/opinion/2026-12-21/ty-article/x', 'X'), 'opinion');
+  assert.equal(detectLabel({ categories: ['World', 'Opinion'] }, 'https://x.com/a', 'X'), 'opinion');
+  assert.equal(detectLabel({ categories: [{ _: 'Op-Ed' }] }, 'https://x.com/a', 'X'), 'opinion');
+  assert.equal(detectLabel({}, 'https://x.com/a', 'Opinion: why X matters'), 'opinion');
+  assert.equal(detectLabel({}, 'https://x.com/news/opinion-polls-tighten', 'Opinion polls tighten'), null);
+  assert.equal(detectLabel({ categories: ['World'] }, 'https://x.com/world/a', 'Plain news'), null);
 });
 
 test('dedupe merges topics from duplicate copies', () => {

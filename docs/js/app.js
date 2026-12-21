@@ -74,6 +74,40 @@ function saveHistorySoon() {
   historySaveTimer = setTimeout(() => saveHistory(state.history), 500);
 }
 
+const TIER_NAMES = { 1: 'highly reliable', 2: 'reliable', 3: 'mixed, use with care', 4: 'unreliable' };
+const LABEL_NOTES = {
+  opinion: 'An author’s argument or view, not straight news reporting.',
+  'preprint (not peer-reviewed)': 'Not yet checked by independent experts; findings may change.',
+  'peer-reviewed': 'Published in a journal indexed by MEDLINE, after review by independent experts.',
+};
+
+// The "why am I seeing this?" line and the reliability info for an entry's details panel.
+function explain(entry) {
+  const { item } = entry;
+  const topicNames = Object.fromEntries((state.feed?.topics || []).map((t) => [t.id, t.name]));
+  const source = (state.feed?.sources || []).find((s) => s.id === item.source_id) || {};
+  const mine = item.topics.filter((t) => state.prefs.topics.includes(t)).map((t) => topicNames[t] || t);
+  const specific = item.topics.filter((t) => (state.feed?.topics || []).find((x) => x.id === t)?.parent);
+  const reasons = [];
+  if (entry.seen) reasons.push('you’ve seen it already; it’s in the lower-ranked list');
+  else if (entry.explore) reasons.push(`Explore: it’s about ${(specific[0] || item.topics[0]) ? topicNames[specific[0] || item.topics[0]] : 'a new topic'}, outside your chosen topics`);
+  else if (mine.length) reasons.push(`it matches your topics: ${mine.join(', ')}`);
+  else reasons.push('it’s outside your topics (lower-ranked list)');
+  if ((state.model.sources[item.source_id]?.w || 0) >= 0.3) reasons.push(`${item.source_name} is a source you’ve liked`);
+  if (item.popularity) reasons.push(item.popularity);
+  const why = reasons.join('; ');
+  return {
+    why: why.charAt(0).toUpperCase() + why.slice(1) + '.',
+    tier: item.credibility_tier,
+    tierName: TIER_NAMES[item.credibility_tier] || 'unrated',
+    tierNote: source.tier_note || '',
+    sourceName: item.source_name,
+    label: item.label,
+    labelNote: LABEL_NOTES[item.label] || '',
+    topics: item.topics.map((t) => topicNames[t] || t),
+  };
+}
+
 // ---------- chrome ----------
 
 function setChrome({ title = 'xyzNews', back = false, actions = false }) {
@@ -223,6 +257,7 @@ function cardHandlers(list) {
     trackSeen(fresh, entry.item);
   };
   return {
+    explain,
     onOpen(item) { markSeen(item.id); },
     onUp(item, card) {
       const snapshot = structuredClone(state.model);
@@ -407,22 +442,34 @@ function imagesPanel() {
 }
 
 function blockedPanel() {
-  const names = Object.fromEntries(state.feed.sources.map((s) => [s.id, s.name]));
   const list = el('ul', { class: 'plain-list' });
+  const all = el('ul', { class: 'plain-list sources' });
+  const setBlocked = (id, on) => {
+    const set = new Set(state.prefs.blockedSources || []);
+    on ? set.add(id) : set.delete(id);
+    state.prefs.blockedSources = [...set];
+    savePrefs(state.prefs);
+    draw();
+  };
+  const sources = [...state.feed.sources].sort((a, b) => a.name.localeCompare(b.name));
   const draw = () => {
-    const blocked = state.prefs.blockedSources || [];
-    list.replaceChildren(...(blocked.length
-      ? blocked.map((id) => el('li', { class: 'row' },
-          el('span', {}, names[id] || id),
-          el('button', { class: 'link-btn', type: 'button', onclick: () => {
-            state.prefs.blockedSources = blocked.filter((x) => x !== id);
-            savePrefs(state.prefs);
-            draw();
-          } }, 'Unblock')))
-      : [el('li', { class: 'hint' }, 'None. Use 👎 → “Don’t trust this source” on a story to block its source.')]));
+    const blocked = new Set(state.prefs.blockedSources || []);
+    const blockedSources = sources.filter((s) => blocked.has(s.id));
+    list.replaceChildren(...(blockedSources.length
+      ? blockedSources.map((s) => el('li', { class: 'row' }, el('span', {}, s.name),
+          el('button', { class: 'link-btn', type: 'button', onclick: () => setBlocked(s.id, false) }, 'Unblock')))
+      : [el('li', { class: 'hint' }, 'None blocked.')]));
+    all.replaceChildren(...sources.map((s) => el('li', { class: 'source-row' },
+      el('div', { class: 'row' },
+        el('span', {}, el('span', { class: `tier tier-${s.tier}`, title: `Reliability tier ${s.tier} of 4` }, `T${s.tier}`), ' ', s.name),
+        el('button', { class: 'link-btn', type: 'button', onclick: () => setBlocked(s.id, !blocked.has(s.id)) }, blocked.has(s.id) ? 'Unblock' : 'Block')),
+      el('p', { class: 'hint' }, s.tier_note || ''))));
   };
   draw();
-  return panel('Blocked sources', null, list);
+  return panel('Sources',
+    `Blocked sources are hidden for good. Only sources rated tier 1–${state.feed.max_tier} reach the app (1 = highly reliable, 2 = reliable); the threshold is max_tier in sources.yaml.`,
+    list,
+    el('details', {}, el('summary', {}, `All ${sources.length} sources and their reliability tiers`), all));
 }
 
 function tokenPanel() {

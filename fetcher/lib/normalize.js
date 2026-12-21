@@ -154,6 +154,26 @@ function score(w) {
   return w > 1600 ? 1600 - (w - 1600) / 10 : w;
 }
 
+// ---------- labels ----------
+
+const OPINION_PATH = /\/(opinion|opinions|commentisfree|editorials?|op-?ed|op-eds|columnists?|columns|blogs?|letters|ideas|perspectives?|viewpoints?)(\/|$)/i;
+const OPINION_CATEGORY = /^(opinion|opinions|editorial|editorials|op-?ed|commentary|comment is free|columns?|columnists?|letters|perspective|viewpoint|analysis and opinion)$/i;
+const OPINION_TITLE = /^(opinion|op-?ed|editorial|column|letters?)\s*[:|–—-]/i;
+
+function categoryNames(entry) {
+  return (entry.categories || []).map((c) => (typeof c === 'string' ? c : c?._ || c?.$?.term || '')).map((c) => c.trim());
+}
+
+// "opinion" when the feed's categories, the URL path or a title prefix says so; otherwise null.
+export function detectLabel(entry, url, title) {
+  let path = '';
+  try { path = new URL(url).pathname; } catch { /* ignore */ }
+  if (OPINION_PATH.test(path)) return 'opinion';
+  if (categoryNames(entry).some((c) => OPINION_CATEGORY.test(c))) return 'opinion';
+  if (OPINION_TITLE.test(title)) return 'opinion';
+  return null;
+}
+
 function pickUrl(entry) {
   const link = typeof entry.link === 'string' ? entry.link : entry.link?.href;
   return link || (entry.guid && /^https?:\/\//.test(entry.guid) ? entry.guid : null) || entry.enclosure?.url || null;
@@ -180,7 +200,7 @@ export function normalizeEntry(entry, source, { now = Date.now(), compiledKeywor
     media_type: source.type,
     topics: assignTopics(source.topics, `${title} ${summary}`, compiledKeywords, topicTree),
     credibility_tier: source.tier,
-    label: null,
+    label: detectLabel(entry, rawUrl, title),
     image: pickImage(entry, source, feedImage),
   };
 }

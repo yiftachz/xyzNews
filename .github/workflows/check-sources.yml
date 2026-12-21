@@ -1,0 +1,27 @@
+name: Check sources
+
+on:
+  schedule:
+    - cron: '41 6 * * 1' # Mondays 06:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check every source
+        # The report goes to the run's summary page. Dead feeds don't fail the job (some are known);
+        # read the summary and edit sources.yaml.
+        run: |
+          set -o pipefail
+          npm run -s check-sources | tee report.txt || true
+          { echo '## Source check'; echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

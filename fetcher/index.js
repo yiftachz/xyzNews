@@ -5,8 +5,9 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './lib/config.js';
 import { gateSources } from './lib/gate.js';
-import { fetchFeed, mapLimit } from './lib/fetch-rss.js';
-import { normalizeEntry, compileTopicKeywords, assignTopics } from './lib/normalize.js';
+import { mapLimit } from './lib/fetch-rss.js';
+import { fetchSourceItems } from './lib/fetchers.js';
+import { compileTopicKeywords, assignTopics, detectLabel } from './lib/normalize.js';
 import { buildItems, buildMeta } from './lib/build.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,11 +33,10 @@ async function main() {
   }
 
   const compiledKeywords = compileTopicKeywords(config.topicKeywords);
+  const ctx = { now, compiledKeywords, topicTree: config.topics };
   const results = await mapLimit(allowed, 8, async (source) => {
     try {
-      const { entries, image } = await fetchFeed(source.url);
-      const items = entries.map((e) => normalizeEntry(e, source, { now, compiledKeywords, topicTree: config.topics, feedImage: image })).filter(Boolean);
-      return { source, items };
+      return { source, items: await fetchSourceItems(source, ctx) };
     } catch (err) {
       return { source, items: [], error: err.cause?.code || err.message };
     }
@@ -57,7 +57,9 @@ async function main() {
   const sourcesById = new Map(allowed.map((s) => [s.id, s]));
   const existing = (previous?.items || []).map((it) => {
     const src = sourcesById.get(it.source_id);
-    return src ? { ...it, topics: assignTopics(src.topics, `${it.title} ${it.summary}`, compiledKeywords, config.topics) } : it;
+    if (!src) return it;
+    const topics = assignTopics(src.topics, `${it.title} ${it.summary}`, compiledKeywords, config.topics);
+    return { ...it, topics, label: it.label || detectLabel({}, it.url, it.title) };
   });
   const items = buildItems({
     existing,

@@ -9,6 +9,7 @@ const ICONS = {
   social: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
 };
 const THUMB_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 3 2l-1 4h5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>';
+const INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
 const THUMB_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 13V4h3v9zM17 13l-4 7a2 2 0 0 1-3-2l1-4H6a2 2 0 0 1-2-2.3l1.2-6A2 2 0 0 1 7.2 4H17"/></svg>';
 
 export function icon(type) {
@@ -64,6 +65,14 @@ export function renderCard(entry, { now = Date.now(), vote = null, showImages = 
   );
   body.addEventListener('click', () => handlers.onOpen(item));
 
+  const info = el('button', { class: 'vote info', type: 'button', 'aria-label': 'Details: reliability and why you see this', 'aria-expanded': 'false', html: INFO });
+  let details = null;
+  info.addEventListener('click', () => {
+    if (details) { details.remove(); details = null; info.setAttribute('aria-expanded', 'false'); return; }
+    details = renderDetails(handlers.explain(entry));
+    card.querySelector('.card-actions').after(details);
+    info.setAttribute('aria-expanded', 'true');
+  });
   const up = el('button', { class: 'vote', type: 'button', 'aria-label': 'More like this', 'aria-pressed': String(vote === 'up'), html: THUMB_UP });
   const down = el('button', { class: 'vote', type: 'button', 'aria-label': 'Less like this', 'aria-expanded': 'false', html: THUMB_DOWN });
   const reasons = el('div', { class: 'reasons', hidden: true, role: 'group', 'aria-label': 'Why less like this?' },
@@ -82,8 +91,20 @@ export function renderCard(entry, { now = Date.now(), vote = null, showImages = 
   down.addEventListener('click', () => toggleReasons(reasons.hidden));
 
   const card = el('article', { class: 'card', 'data-id': item.id },
-    meta, body, el('div', { class: 'card-actions' }, up, down), reasons);
+    meta, body, el('div', { class: 'card-actions' }, info, up, down), reasons);
   return card;
+}
+
+// info: { why, tier, tierName, tierNote, sourceName, label, labelNote, topics[] }
+function renderDetails(info) {
+  return el('div', { class: 'details' },
+    el('p', { class: 'why' }, el('strong', {}, 'Why you’re seeing this: '), info.why),
+    el('p', {},
+      el('span', { class: `tier tier-${info.tier}`, title: `Reliability tier ${info.tier} of 4` }, `Tier ${info.tier}`),
+      ' ', el('strong', {}, `${info.sourceName}: ${info.tierName}.`), ' ', info.tierNote || ''),
+    info.label ? el('p', {}, el('span', { class: 'chip-label' }, info.label), ' ', info.labelNote) : null,
+    info.topics.length ? el('p', { class: 'hint' }, `Topics: ${info.topics.join(', ')}`) : null,
+  );
 }
 
 export function collapsedCard(message, onUndo) {

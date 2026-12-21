@@ -234,7 +234,7 @@ sources:
   - id: nature
     name: Nature
     type: article
-    url: https://www.nature.com/nature.rss
+    url: https://feeds.nature.com/nature/rss/current
     topics: [science]
     tier: 1
     tier_note: Leading peer-reviewed journal; feed mixes news and research articles.
