@@ -78,7 +78,7 @@ const TIER_NAMES = { 1: 'highly reliable', 2: 'reliable', 3: 'mixed, use with ca
 const LABEL_NOTES = {
   opinion: 'An author’s argument or view, not straight news reporting.',
   'preprint (not peer-reviewed)': 'Not yet checked by independent experts; findings may change.',
-  'peer-reviewed': 'Published in a journal indexed by MEDLINE, after review by independent experts.',
+  'peer-reviewed': 'Published in a journal whose papers are reviewed by independent experts (indexed by MEDLINE, or listed in a curated journal index).',
 };
 
 // The "why am I seeing this?" line and the reliability info for an entry's details panel.

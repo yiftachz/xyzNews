@@ -8,6 +8,8 @@
 export const WEIGHT_CAP = 3;
 export const MODEL_HALF_LIFE_DAYS = 30; // learned weights halve after a month without new feedback
 export const FRESH_HALF_LIFE_HOURS = 24; // an item's freshness halves every day
+// Slower media age slower: papers reach the indexes days after submission and stay relevant longer.
+export const FRESH_HALF_LIFE_BY_TYPE = { paper: 72, podcast: 48 };
 const KEYWORD_LIMIT = 400;
 const DAY_MS = 864e5;
 
@@ -86,9 +88,9 @@ function pruneKeywords(model) {
   model.keywords = Object.fromEntries(entries.slice(0, KEYWORD_LIMIT));
 }
 
-export function freshness(publishedIso, now = Date.now()) {
+export function freshness(publishedIso, now = Date.now(), mediaType = 'article') {
   const ageHours = Math.max(0, (now - Date.parse(publishedIso)) / 36e5);
-  return 0.5 ** (ageHours / FRESH_HALF_LIFE_HOURS);
+  return 0.5 ** (ageHours / (FRESH_HALF_LIFE_BY_TYPE[mediaType] || FRESH_HALF_LIFE_HOURS));
 }
 
 // Learned preference for an item: mean topic weight + source weight + keyword signal.
@@ -103,7 +105,7 @@ export function preference(item, model) {
 
 // Final score: freshness, boosted or damped by preference (exp keeps it positive and smooth).
 export function score(item, model, now = Date.now()) {
-  return freshness(item.published, now) * Math.exp(0.6 * preference(item, model));
+  return freshness(item.published, now, item.media_type) * Math.exp(0.6 * preference(item, model));
 }
 
 export function matchesInterests(item, prefs) {

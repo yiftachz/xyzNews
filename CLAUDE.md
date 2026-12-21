@@ -20,7 +20,8 @@ Hosted on GitHub Pages as an installable PWA. No backend, no paid services, no A
 ## Item schema
 id, title, url, source_id, source_name, published, summary (max 280 chars, plain text),
 media_type (article | paper | video | podcast | social), topics[], credibility_tier,
-label (e.g. "preprint", "peer-reviewed", "opinion") or null.
+label (e.g. "preprint", "peer-reviewed", "opinion") or null,
+image (https URL of a thumbnail from the source's own feed, or null).
 
 ## Credibility (a GATE, not a ranking factor)
 - Every source in `sources.yaml` has: id, name, type, url/feed, topics[], tier (1-4).

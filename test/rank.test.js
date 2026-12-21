@@ -176,3 +176,11 @@ test('repoFromLocation reads owner and repo from the Pages URL', async () => {
   assert.deepEqual(repoFromLocation({ hostname: 'yiftachz.github.io', pathname: '/xyzNews/' }), { owner: 'yiftachz', repo: 'xyzNews' });
   assert.deepEqual(repoFromLocation({ hostname: 'localhost', pathname: '/' }), { owner: 'yiftachz', repo: 'xyzNews' });
 });
+
+test('papers and podcasts age slower than articles', () => {
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  const threeDays = '2026-12-18T12:00:00Z';
+  assert.ok(Math.abs(freshness(threeDays, now, 'paper') - 0.5) < 1e-9);
+  assert.ok(Math.abs(freshness(threeDays, now) - 0.125) < 1e-9);
+  assert.ok(freshness(threeDays, now, 'podcast') > freshness(threeDays, now, 'video'));
+});

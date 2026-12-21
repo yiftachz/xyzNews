@@ -164,3 +164,46 @@ test('validateConfig rejects bad sources but keeps good ones', () => {
   assert.equal(cfg.errors.length, 1);
   assert.equal(cfg.settings.max_tier, 2);
 });
+
+test('makeItem builds schema items for API fetchers', async () => {
+  const { makeItem } = await import('../fetcher/lib/normalize.js');
+  const src = { id: 'arxiv-ai', name: 'arXiv', type: 'paper', topics: ['ai'], tier: 2 };
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  const it = makeItem(src, { title: ' A <i>new</i> model ', url: 'https://arxiv.org/abs/2612.1', published: '2026-12-20T10:00:00Z', summary: 'x'.repeat(400), label: 'preprint (not peer-reviewed)' }, { now });
+  assert.equal(it.title, 'A new model');
+  assert.equal(it.media_type, 'paper');
+  assert.equal(it.label, 'preprint (not peer-reviewed)');
+  assert.ok(it.summary.length <= 280);
+  assert.equal(it.published, '2026-12-20T10:00:00.000Z');
+  assert.equal(makeItem(src, { title: '', url: 'https://x.org' }, { now }), null);
+  assert.equal(makeItem(src, { title: 'Future', url: 'https://x.org/f', published: '2030-01-01' }, { now }).published, new Date(now).toISOString());
+});
+
+test('isDue spreads slow sources over hours; --all forces', async () => {
+  const { isDue } = await import('../fetcher/lib/fetchers.js');
+  const at = (h) => Date.parse(`2026-12-21T${String(h).padStart(2, '0')}:17:00Z`);
+  assert.equal(isDue({}, at(5)), true);
+  assert.equal(isDue({ every_hours: 6 }, at(6)), true);
+  assert.equal(isDue({ every_hours: 6 }, at(7)), false);
+  assert.equal(isDue({ every_hours: 6 }, at(7), true), true);
+});
+
+test('validateConfig checks fetcher-specific fields', () => {
+  const base = { settings: { max_tier: 2 }, topics: { ai: 'AI' } };
+  const ok = validateConfig({ ...base, sources: [{ id: 'a', name: 'A', type: 'paper', fetcher: 'arxiv', query: 'cat:cs.AI', topics: ['ai'], tier: 2 }] });
+  assert.deepEqual(ok.errors, []);
+  const bad = validateConfig({ ...base, sources: [
+    { id: 'b', name: 'B', type: 'paper', fetcher: 'pubmed', topics: ['ai'], tier: 1 },
+    { id: 'c', name: 'C', type: 'social', fetcher: 'myspace', topics: ['ai'], tier: 1 },
+  ] });
+  assert.equal(bad.errors.length, 2);
+});
+
+test('expandNote resolves "See <id>" references', async () => {
+  const { expandNote } = await import('../fetcher/lib/build.js');
+  const sources = [{ id: 'bbc-world', tier_note: 'Public broadcaster.' }];
+  assert.equal(expandNote('See bbc-world.', sources), 'Public broadcaster.');
+  assert.equal(expandNote('See bbc-world; disputed coverage.', sources), 'Public broadcaster. Disputed coverage.');
+  assert.equal(expandNote('See nobody.', sources), 'See nobody.');
+  assert.equal(expandNote('Own note.', sources), 'Own note.');
+});

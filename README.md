@@ -1,6 +1,7 @@
 # xyzNews
 
-A personal news feed: a GitHub Action fetches ~80 credible sources every hour and publishes
+A personal news feed: a GitHub Action fetches ~95 credible sources (news sites, papers, videos,
+podcasts, Hacker News and a few Bluesky accounts) every hour and publishes
 `docs/data/feed.json`; a small installable web app (PWA) on GitHub Pages shows it, filtered by what
 you pick and ranked by what you like. Everything about you (choices, thumbs, history) stays in your
 browser's localStorage.
@@ -16,8 +17,11 @@ The full spec is in [CLAUDE.md](CLAUDE.md).
 - **Phase 2 (done):** 12 topic areas with sub-topics, thumbs up/down learning, ranking with freshness
   decay and diversity, exploration slider, seen tracking + "All caught up", token-powered Refresh,
   export/import, reset learning.
-- Phase 3: blocked sources, labels, "why am I seeing this", `check-sources`.
-- Phase 4: arXiv / PubMed / OpenAlex, Hacker News.
+- **Phase 3 (done):** thumbnails, opinion labels, a details panel per story (reliability tier, label,
+  "why am I seeing this?"), block/unblock any source in Settings, `npm run check-sources` plus a weekly
+  source check, a review list of uncertain tiers (below).
+- **Phase 4 (done):** papers from arXiv, PubMed and OpenAlex with preprint / peer-reviewed labels,
+  Hacker News stories above a score threshold, Bluesky accounts (AP, Reuters, ProPublica).
 
 ## One-time setup
 
@@ -66,6 +70,15 @@ commits `feed.json` only when it changed, and redeploys the site.
 ## Using the app
 
 - **Tap a story** to open the original in a new tab (sources get their visit; no in-app reader).
+- **Pictures** come from the story's own feed and load straight from the publisher's server, like any
+  image on a web page: the publisher can see your IP address when your phone loads them (no cookies, no
+  referrer). Turn them off in Settings → *Show images* if you prefer.
+- **ⓘ Details** under a story shows *why you're seeing it* (matches your topics, Explore, a source you
+  liked, popular on Hacker News), the source's **reliability tier** with its justification, what the label
+  means, and its topics.
+- **Labels:** *opinion* (from the URL path, feed category or an "Opinion:" title), *preprint (not
+  peer-reviewed)* for arXiv and preprints, *peer-reviewed* for papers in journals indexed by MEDLINE
+  (PubMed) or in curated journal lists (OpenAlex).
 - **👍 More like this** raises that story's topics, source and title keywords in your local model.
 - **👎 Less like this** asks one question, and each answer does something different:
   - *Not interested in this topic*: lowers the story's topics.
@@ -83,7 +96,7 @@ commits `feed.json` only when it changed, and redeploys the site.
   everything, an **All caught up** card offers *Show lower-ranked items* (stories outside your topics,
   then ones you've seen) and *Refresh*.
 - **Settings** (gear icon): media types, topics (whole areas or just their sub-topics), exploration
-  slider, blocked sources, GitHub token, export/import, reset learning, clear seen history.
+  slider, pictures on/off, sources (all of them with their tiers; block or unblock any), GitHub token, export/import, reset learning, clear seen history.
   New topics or media types that appear in the data are marked **new**, and the feed shows a banner.
 - **Refresh** (circular arrow): see below.
 
@@ -130,10 +143,29 @@ gate, never a ranking boost.
 > `tier`, `tier_note` or `max_tier`, commit, and the next run applies it (old items from a source that
 > no longer passes are removed too).
 
-To add a source: copy an existing entry, give it a unique `id`, a feed `url`, `type`
-(`article`, `video` or `podcast`), one or more `topics` (areas or sub-topics, must exist under
-`topics:`) and a `tier`.
-YouTube channels have a feed at `https://www.youtube.com/feeds/videos.xml?channel_id=<CHANNEL_ID>`.
+To add a source: copy an existing entry, give it a unique `id`, a `type` (`article`, `paper`,
+`video`, `podcast` or `social`), one or more `topics` (areas or sub-topics, must exist under
+`topics:`), a `tier`, and say how to fetch it with `fetcher:` (default `rss`):
+
+| fetcher | needs | notes |
+|---|---|---|
+| `rss` | `url` | any RSS/Atom feed. YouTube: `https://www.youtube.com/feeds/videos.xml?channel_id=<ID>`. Mastodon: `https://<server>/@<user>.rss` |
+| `arxiv` | `query` | arXiv API `search_query`, e.g. `cat:cs.AI OR cat:cs.LG`. Calls are spaced 3 s apart as arXiv asks |
+| `pubmed` | `query` | PubMed search; the last 7 days are added. "peer-reviewed" only if the journal is currently indexed for MEDLINE (checked in the NLM Catalog); preprints get the preprint label |
+| `openalex` | `query` | an OpenAlex filter such as `primary_location.source.issn:1758-678X\|2398-9629`. Open text searches return a lot of noise, so the list names journals |
+| `hackernews` | `min_points` | stories from the last 2 days with at least that score (default 150) |
+| `bluesky` | `handle` | public posts of one account, no login. Short links are resolved to the real article |
+
+Optional per source: `max` (items per fetch) and `every_hours` (fetch only every N hours; the paper
+sources use 3–6 to stay well inside the free APIs' limits; pushes and manual runs fetch everything).
+
+New media types and topics show up in onboarding and Settings by themselves, marked **new**.
+
+**OpenAlex key (optional).** OpenAlex works without a key, but keyless requests share a small daily
+budget with everyone on the same GitHub server. If the OpenAlex sources start failing, create a free key
+at openalex.org (Settings → API), then in this repo go to *Settings → Secrets and variables → Actions →
+New repository secret*, name it `OPENALEX_API_KEY`. The workflow passes it to the fetcher; it is never
+written to the feed.
 
 Topics: 12 areas (World news, Politics, Technology, Science, Health, Business & economics,
 Israel & Middle East, Culture, Sports, Environment, Education, Food & travel), most with sub-topics
@@ -142,7 +174,27 @@ topic whose `topic_keywords` appear in the title or summary, plus the area of ev
 World story mentioning Gaza gets *Gaza & West Bank* and therefore *Israel & Middle East*). Add or rename
 topics under `topics:` in `sources.yaml`; the app picks them up from the data automatically.
 
-Feed limits (in `settings`): last 7 days, at most 1500 items, at most 40 per source.
+Feed limits (in `settings`): last 7 days, at most 2000 items, at most 40 per source.
+
+### Tiers worth a second look
+
+These were the least clear-cut calls. All are currently allowed (tier 1–2); move any to 3 to drop it.
+
+| source | tier | why it's uncertain |
+|---|---|---|
+| Haaretz | 2 | generally reliable reporting, strongly left-leaning opinion section (opinion pieces get the label) |
+| Jerusalem Post | 2 | mixed record on Wikipedia RSP; reliable for Israeli domestic news, more caution on contested claims |
+| Ynetnews | 2 | Yedioth's English site; fast, sometimes thin sourcing |
+| Times of Israel | 2 | well regarded for news; its site also hosts unedited reader blogs. Currently blocked anyway, see below |
+| Al Jazeera English | 2 | RSP "generally reliable" for news, with caution on Israel/Gulf topics given Qatari state funding |
+| Al-Monitor | 2 | specialist Middle East outlet, good reputation, less independent assessment |
+| Politico | 2 | reliable, but leans toward insider and horse-race coverage |
+| The Record | 2 | cybersecurity news run by Recorded Future, a security company |
+| The Conversation | 2 | written by academics and edited, but not peer-reviewed and often opinion-like |
+| Sky Sports | 2 | reliable for results, transfer rumours less so |
+| Space.com | 2 | accurate but commercially driven, sometimes thin |
+| Hacker News | 2 | a community vote, not an outlet; what it links to varies a lot |
+| arXiv | 2 | moderated but not peer-reviewed (every item is labelled as such) |
 
 ### Known source issues
 
@@ -152,8 +204,22 @@ Feed limits (in `settings`): last 7 days, at most 1500 items, at most 40 per sou
   from GitHub's servers.
 - **ESPN** works locally but returns something unparsable to GitHub's servers ("Unable to parse XML").
   BBC Sport, Sky Sports and the Guardian cover sports meanwhile.
+- **Nature**'s old feed address (`nature.com/nature.rss`) now redirects to a cookie check; the source uses
+  `feeds.nature.com/nature/rss/current` instead.
 - **Science (AAAS)** news items carry no dates in their feed; they are stamped with the time the
   fetcher first saw them.
+
+## Checking sources
+
+```powershell
+npm run check-sources
+```
+
+Fetches every source in `sources.yaml` (also ones the tier gate skips) and prints a table: **DEAD**
+(error), **EMPTY** (no items), **STALE** (nothing new for 14 days) or OK, with item count, newest item and
+how many have pictures. Add ids to check only those, e.g. `npm run check-sources -- nature bbc-world`.
+The *Check sources* workflow runs it every Monday and puts the table on the run's summary page (Actions
+tab → Check sources → latest run).
 
 ## Running locally (optional)
 
@@ -178,7 +244,8 @@ learning, dedupe, tier gate, normalisation).
 ```
 sources.yaml              sources, tiers, topics, gate settings
 fetcher/index.js          entry point: fetch → normalise → dedupe → gate → write feed.json
-fetcher/lib/              config, RSS fetching, normalise, dedupe, gate, build (pure logic)
+fetcher/lib/              config, normalise, dedupe, gate, build (pure logic)
+fetcher/lib/fetchers.js   one fetcher per kind: rss, arxiv, pubmed, openalex, hackernews, bluesky
 test/                     unit tests (node --test)
 docs/                     the web app served by GitHub Pages (no build step)
 docs/js/rank.js           ranking, learning model, exploration, diversity (pure, tested)
@@ -186,7 +253,8 @@ docs/js/refresh.js        token-powered Refresh via the GitHub REST API
 docs/js/store.js          localStorage, export/import
 docs/data/feed.json       generated by the Action
 .github/workflows/fetch.yml  hourly + manual fetch, commit, deploy
-scripts/                  local dev server, icon generator
+.github/workflows/check-sources.yml  weekly source health report
+scripts/                  local dev server, icon generator, check-sources
 ```
 
 ## Notes
@@ -194,5 +262,8 @@ scripts/                  local dev server, icon generator
 - GitHub disables scheduled workflows in a repo with no activity for 60 days. The Action's own
   commits normally count, but if the feed stops updating, check the Actions tab and re-enable it.
 - The workflow uses Node 24 (Node 20 reached end-of-life in April 2026); the code runs on Node 20+.
+- **Bluesky / Mastodon:** Bluesky accounts are read through Bluesky's public API without logging in.
+  Mastodon accounts work as plain RSS (`https://<server>/@<user>.rss`), but few news organisations post
+  there actively, so none are included. X/Twitter has no free read access and is not supported.
 - Facebook is out of scope: there is no API for reading public posts and scraping is unreliable and
   against its terms.

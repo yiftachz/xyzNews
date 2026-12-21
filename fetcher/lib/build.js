@@ -38,6 +38,14 @@ export function buildItems({ existing = [], fresh = [], sources, settings, now =
   return capped.slice(0, settings.max_items).map(({ canonical_url, ...rest }) => rest);
 }
 
+// "See bbc-world; extra words." -> that source's note followed by the extra words (for the app).
+export function expandNote(note, sources) {
+  const m = /^See ([a-z0-9-]+)(?:[.;]\s*(.*))?$/.exec(note || '');
+  const ref = m && sources.find((s) => s.id === m[1]);
+  if (!ref || /^See /.test(ref.tier_note || '')) return note || '';
+  return m[2] ? `${ref.tier_note} ${m[2].charAt(0).toUpperCase()}${m[2].slice(1)}` : ref.tier_note;
+}
+
 // Topics and media types offered by the app are derived from the data, not hard-coded:
 // a topic is offered if any item (or source) carries it; areas come before their sub-topics.
 export function buildMeta({ sources, topics, items = [] }) {
@@ -49,6 +57,7 @@ export function buildMeta({ sources, topics, items = [] }) {
     topics: Object.entries(topics)
       .filter(([id]) => used.has(id))
       .map(([id, t]) => ({ id, name: t.name, parent: t.parent })),
-    sources: sources.map(({ id, name, type, tier, tier_note, topics: t }) => ({ id, name, type, tier, tier_note, topics: t })),
+    sources: sources.map(({ id, name, type, tier, tier_note, topics: t }) =>
+      ({ id, name, type, tier, tier_note: expandNote(tier_note, sources), topics: t })),
   };
 }

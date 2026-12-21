@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig } from './lib/config.js';
 import { gateSources } from './lib/gate.js';
 import { mapLimit } from './lib/fetch-rss.js';
-import { fetchSourceItems } from './lib/fetchers.js';
+import { fetchSourceItems, isDue } from './lib/fetchers.js';
 import { compileTopicKeywords, assignTopics, detectLabel } from './lib/normalize.js';
 import { buildItems, buildMeta } from './lib/build.js';
 
@@ -34,7 +34,9 @@ async function main() {
 
   const compiledKeywords = compileTopicKeywords(config.topicKeywords);
   const ctx = { now, compiledKeywords, topicTree: config.topics };
+  const force = process.argv.includes('--all');
   const results = await mapLimit(allowed, 8, async (source) => {
+    if (!isDue(source, now, force)) return { source, items: [], skipped: true };
     try {
       return { source, items: await fetchSourceItems(source, ctx) };
     } catch (err) {
@@ -44,10 +46,11 @@ async function main() {
 
   let failed = 0;
   for (const r of results) {
-    if (r.error) { failed++; console.warn(`[fail] ${r.source.id}: ${r.error}`); }
+    if (r.skipped) console.log(`[wait] ${r.source.id}: fetched every ${r.source.every_hours}h (use --all to force)`);
+    else if (r.error) { failed++; console.warn(`[fail] ${r.source.id}: ${r.error}`); }
     else console.log(`[ok]   ${r.source.id}: ${r.items.length} entries`);
   }
-  if (allowed.length && failed === allowed.length) {
+  if (allowed.length && failed === results.filter((r) => !r.skipped).length) {
     console.error('Every source failed; leaving feed.json untouched.');
     process.exit(1);
   }

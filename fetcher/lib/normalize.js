@@ -179,19 +179,20 @@ function pickUrl(entry) {
   return link || (entry.guid && /^https?:\/\//.test(entry.guid) ? entry.guid : null) || entry.enclosure?.url || null;
 }
 
-// Returns a schema item, or null if the entry is unusable.
-export function normalizeEntry(entry, source, { now = Date.now(), compiledKeywords = [], topicTree = {}, feedImage = null } = {}) {
-  const title = toPlainText(entry.title);
-  const rawUrl = pickUrl(entry);
-  const canonical = rawUrl && canonicalUrl(rawUrl);
+// Builds a schema item from plain fields; returns null if unusable. Used by every fetcher.
+// fields: { title, url, published (date string), summary (HTML or text), label, image }
+export function makeItem(source, fields, { now = Date.now(), compiledKeywords = [], topicTree = {} } = {}) {
+  const title = toPlainText(fields.title);
+  const canonical = fields.url && canonicalUrl(fields.url);
   if (!title || !canonical) return null;
-  let published = pickDate(entry) ?? now; // undated items get "first seen" time; kept stable by merging
-  if (published > now) published = now; // clamp bad clocks
-  const summary = truncate(toPlainText(pickSummary(entry)), 280);
+  let published = fields.published ? Date.parse(fields.published) : NaN;
+  if (Number.isNaN(published)) published = now; // undated items get "first seen" time; kept stable by merging
+  if (published > now) published = now; // clamp bad clocks and future publication dates
+  const summary = truncate(toPlainText(fields.summary || ''), 280);
   return {
     id: itemId(canonical),
     title,
-    url: String(rawUrl).trim(),
+    url: String(fields.url).trim(),
     canonical_url: canonical,
     source_id: source.id,
     source_name: source.name,
@@ -200,7 +201,22 @@ export function normalizeEntry(entry, source, { now = Date.now(), compiledKeywor
     media_type: source.type,
     topics: assignTopics(source.topics, `${title} ${summary}`, compiledKeywords, topicTree),
     credibility_tier: source.tier,
-    label: detectLabel(entry, rawUrl, title),
-    image: pickImage(entry, source, feedImage),
+    label: fields.label ?? null,
+    image: fields.image ? httpsImage(fields.image) : null,
   };
+}
+
+// RSS/Atom entry -> schema item (or null).
+export function normalizeEntry(entry, source, { feedImage = null, ...ctx } = {}) {
+  const rawUrl = pickUrl(entry);
+  const title = toPlainText(entry.title);
+  const date = pickDate(entry);
+  return makeItem(source, {
+    title: entry.title,
+    url: rawUrl,
+    published: date ? new Date(date).toISOString() : null,
+    summary: pickSummary(entry),
+    label: rawUrl ? detectLabel(entry, rawUrl, title) : null,
+    image: pickImage(entry, source, feedImage),
+  }, ctx);
 }

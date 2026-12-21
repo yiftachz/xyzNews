@@ -2,6 +2,8 @@
 import { readFile } from 'node:fs/promises';
 import yaml from 'js-yaml';
 
+const FETCHER_KINDS = ['rss', 'arxiv', 'pubmed', 'openalex', 'hackernews', 'bluesky'];
+
 export const MEDIA_TYPES = ['article', 'paper', 'video', 'podcast', 'social'];
 
 const DEFAULT_SETTINGS = { max_tier: 2, keep_days: 7, max_items: 1500, max_items_per_source: 100 };
@@ -27,7 +29,11 @@ export function validateConfig(doc) {
     if (!s || !s.id) problems.push('missing id');
     else if (seen.has(s.id)) problems.push('duplicate id');
     if (!s?.name) problems.push('missing name');
-    if (!s?.url) problems.push('missing url');
+    const kind = s?.fetcher || 'rss';
+    if (!FETCHER_KINDS.includes(kind)) problems.push(`fetcher must be one of ${FETCHER_KINDS.join('/')}`);
+    if (kind === 'rss' && !s?.url) problems.push('missing url');
+    if (['arxiv', 'pubmed', 'openalex'].includes(kind) && !s?.query) problems.push('missing query');
+    if (kind === 'bluesky' && !s?.handle) problems.push('missing handle');
     if (!MEDIA_TYPES.includes(s?.type)) problems.push(`type must be one of ${MEDIA_TYPES.join('/')}`);
     if (!Number.isInteger(s?.tier) || s.tier < 1 || s.tier > 4) problems.push('tier must be 1-4');
     if (!Array.isArray(s?.topics) || s.topics.length === 0) problems.push('topics must be a non-empty list');

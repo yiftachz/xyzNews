@@ -1,7 +1,7 @@
 // Service worker: offline app shell + last-seen feed.
 // Strategy: network first (always fresh when online), cache fallback (works offline).
 // Bump VERSION when the list of shell files changes.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `xyznews-${VERSION}`;
 const SHELL = [
   './',

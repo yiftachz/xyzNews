@@ -7,7 +7,7 @@ settings:
   # Default 2 = keep only tiers 1-2.
   max_tier: 2
   keep_days: 7            # drop items older than this
-  max_items: 1500         # total cap for docs/data/feed.json
+  max_items: 2000         # total cap for docs/data/feed.json
   max_items_per_source: 40   # stops one high-volume feed from crowding out the rest
 
 # Topics shown in onboarding/Settings: areas, each with optional sub-topics (drill-down).
@@ -144,8 +144,15 @@ topic_keywords:
   food: [recipe, recipes, restaurant, restaurants, chef, cooking]
   travel: [tourism, tourists, airline, airlines, holiday, holidays, hotel, hotels]
 
-# Each source: id, name, type (article | video | podcast), url (feed), topics (areas or sub-topics),
-# tier (1-4), tier_note.
+# Each source: id, name, type (article | paper | video | podcast | social), topics (areas or
+# sub-topics), tier (1-4), tier_note, and how to fetch it:
+#   fetcher: rss (default)   url: the RSS/Atom feed (news sites, YouTube, podcasts, Mastodon @user.rss)
+#   fetcher: arxiv           query: arXiv API search_query, e.g. "cat:cs.AI OR cat:cs.LG"
+#   fetcher: pubmed          query: PubMed search term (last 7 days are added automatically)
+#   fetcher: openalex        query: extra OpenAlex filter, e.g. "primary_location.source.issn:1758-678X|2398-9629"
+#   fetcher: hackernews      min_points: score threshold (stories from the last 2 days)
+#   fetcher: bluesky         handle: account handle, e.g. apnews.com (public API, no login)
+# Optional: max (items per fetch), every_hours (fetch only every N hours to go easy on free APIs).
 # tier_note = short justification, seeded from general public knowledge (Wikipedia's
 # "Reliable sources/Perennial sources" list, Media Bias/Fact Check). REVIEW THESE YOURSELF.
 sources:
@@ -695,6 +702,127 @@ sources:
     topics: [travel]
     tier: 1
     tier_note: See guardian-world.
+
+  # ---------- Papers ----------
+  # arXiv: preprints, labelled "preprint (not peer-reviewed)". Tier reflects a moderated preprint server.
+  - id: arxiv-ai
+    name: arXiv – AI & machine learning
+    type: paper
+    fetcher: arxiv
+    query: cat:cs.AI OR cat:cs.LG OR cat:cs.CL
+    max: 15
+    every_hours: 6
+    topics: [ai]
+    tier: 2
+    tier_note: Moderated preprint server run by Cornell; papers are NOT peer-reviewed (each is labelled so).
+  - id: arxiv-astro
+    name: arXiv – Astrophysics
+    type: paper
+    fetcher: arxiv
+    query: cat:astro-ph.EP OR cat:astro-ph.GA OR cat:astro-ph.SR OR cat:astro-ph.CO
+    max: 15
+    every_hours: 6
+    topics: [space]
+    tier: 2
+    tier_note: Moderated preprint server run by Cornell; papers are NOT peer-reviewed (each is labelled so).
+  - id: arxiv-quantum
+    name: arXiv – Quantum physics
+    type: paper
+    fetcher: arxiv
+    query: cat:quant-ph
+    max: 10
+    every_hours: 6
+    topics: [physics-math]
+    tier: 2
+    tier_note: Moderated preprint server run by Cornell; papers are NOT peer-reviewed (each is labelled so).
+  # PubMed: labelled "peer-reviewed" only when the journal is currently indexed for MEDLINE.
+  # "hasabstract" keeps research papers and drops news items, letters and commentary.
+  - id: pubmed-top-medical
+    name: PubMed – Leading medical journals
+    type: paper
+    fetcher: pubmed
+    query: ("N Engl J Med"[ta] OR "Lancet"[ta] OR "JAMA"[ta] OR "BMJ"[ta] OR "Nat Med"[ta]) NOT (comment[pt] OR letter[pt] OR editorial[pt] OR news[pt]) AND hasabstract
+    max: 20
+    every_hours: 3
+    topics: [medicine]
+    tier: 1
+    tier_note: US National Library of Medicine index; query limited to five top peer-reviewed medical journals.
+  - id: pubmed-mental-health
+    name: PubMed – Psychiatry journals
+    type: paper
+    fetcher: pubmed
+    query: ("Lancet Psychiatry"[ta] OR "JAMA Psychiatry"[ta] OR "Am J Psychiatry"[ta] OR "World Psychiatry"[ta]) NOT (comment[pt] OR letter[pt] OR editorial[pt]) AND hasabstract
+    max: 15
+    every_hours: 3
+    topics: [mental-health]
+    tier: 1
+    tier_note: US National Library of Medicine index; query limited to leading peer-reviewed psychiatry journals.
+  - id: pubmed-nutrition
+    name: PubMed – Nutrition & sports medicine journals
+    type: paper
+    fetcher: pubmed
+    query: ("Am J Clin Nutr"[ta] OR "Br J Sports Med"[ta] OR "Lancet Diabetes Endocrinol"[ta]) NOT (comment[pt] OR letter[pt] OR editorial[pt]) AND hasabstract
+    max: 15
+    every_hours: 3
+    topics: [nutrition-fitness]
+    tier: 1
+    tier_note: US National Library of Medicine index; query limited to leading peer-reviewed nutrition and sports-medicine journals.
+  # OpenAlex: open scholarly index; limited to named journals because open searches return a lot of noise.
+  - id: openalex-climate
+    name: OpenAlex – Climate journals
+    type: paper
+    fetcher: openalex
+    query: primary_location.source.issn:1758-678X|2398-9629|1748-9326|1354-1013
+    max: 20
+    every_hours: 6
+    topics: [climate, science]
+    tier: 1
+    tier_note: Nature Climate Change, Nature Sustainability, Environmental Research Letters, Global Change Biology.
+  - id: openalex-economics
+    name: OpenAlex – Economics journals
+    type: paper
+    fetcher: openalex
+    query: primary_location.source.issn:0002-8282|0033-5533|0022-3808|0034-6527|0012-9682
+    max: 15
+    every_hours: 6
+    topics: [economy]
+    tier: 1
+    tier_note: AER, QJE, JPE, ReStud and Econometrica, the top-five economics journals.
+
+  # ---------- Social ----------
+  - id: hacker-news
+    name: Hacker News
+    type: social
+    fetcher: hackernews
+    min_points: 200
+    max: 50
+    topics: [technology]
+    tier: 2
+    tier_note: Community-voted tech links (score 200+); the linked sites vary in reliability. Review this one.
+  - id: bsky-ap
+    name: AP (Bluesky)
+    type: social
+    fetcher: bluesky
+    handle: apnews.com
+    topics: [world]
+    tier: 1
+    tier_note: Associated Press, a wire service rated "generally reliable" on Wikipedia RSP; AP offers no RSS feed.
+  - id: bsky-reuters
+    name: Reuters (Bluesky)
+    type: social
+    fetcher: bluesky
+    handle: reuters.com
+    topics: [world, business]
+    tier: 1
+    tier_note: Wire service rated "generally reliable" on Wikipedia RSP; Reuters offers no RSS feed.
+  - id: bsky-propublica
+    name: ProPublica (Bluesky)
+    type: social
+    fetcher: bluesky
+    handle: propublica.org
+    topics: [us-politics]
+    tier: 1
+    tier_note: Nonprofit investigative newsroom, multiple Pulitzers; rated "generally reliable" on Wikipedia RSP.
 
   # ---------- Video (YouTube channel RSS) ----------
   - id: yt-pbs-newshour

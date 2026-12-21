@@ -34,7 +34,12 @@ jobs:
 
       - run: npm ci
       - run: npm test
-      - run: npm run fetch
+      # Push and manual runs fetch everything; hourly runs skip slow sources that aren't due (every_hours).
+      - run: npm run fetch -- ${{ github.event_name != 'schedule' && '--all' || '' }}
+        env:
+          # Optional: a free OpenAlex key (repo Settings > Secrets > Actions). Without it, OpenAlex
+          # requests share a small daily budget with everyone on the same GitHub server IP.
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
 
       - name: Commit feed.json if it changed
         id: commit
