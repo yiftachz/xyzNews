@@ -217,7 +217,7 @@ function setupSeenObserver() {
 function cardHandlers(list) {
   const parents = topicParents();
   const rerenderCard = (oldNode, entry) => {
-    const fresh = renderCard(entry, { vote: state.history.votes[entry.item.id], handlers: cardHandlers(list) });
+    const fresh = renderCard(entry, { vote: state.history.votes[entry.item.id], showImages: state.prefs.showImages !== false, handlers: cardHandlers(list) });
     fresh.dataset.source = entry.item.source_id;
     oldNode.replaceWith(fresh);
     trackSeen(fresh, entry.item);
@@ -321,7 +321,7 @@ function showFeed() {
   const appendCards = () => {
     const next = queue.slice(shown, shown + PAGE_SIZE);
     for (const entry of next) {
-      const card = renderCard(entry, { now, vote: state.history.votes[entry.item.id], handlers });
+      const card = renderCard(entry, { now, vote: state.history.votes[entry.item.id], showImages: state.prefs.showImages !== false, handlers });
       card.dataset.source = entry.item.source_id;
       list.append(card);
       if (!entry.seen) trackSeen(card, entry.item);
@@ -372,6 +372,7 @@ function showSettings() {
     mediaPicker(types, [...p.knownMediaTypes], save),
     topicPicker(topics, [...p.knownTopics], save),
     explorationPanel(),
+    imagesPanel(),
     blockedPanel(),
     tokenPanel(),
     backupPanel(),
@@ -395,6 +396,14 @@ function explorationPanel() {
   return panel(el('div', { class: 'row' }, el('h2', {}, 'Exploration'), label),
     'Share of the feed picked from topics outside your choices, marked “Explore”. 0% turns it off.',
     slider);
+}
+
+function imagesPanel() {
+  const box = el('input', { type: 'checkbox', id: 'show-images' });
+  box.checked = state.prefs.showImages !== false;
+  box.addEventListener('change', () => { state.prefs.showImages = box.checked; savePrefs(state.prefs); });
+  return panel(el('label', { class: 'row switch', for: 'show-images' }, el('h2', {}, 'Show images'), box),
+    'Thumbnails load directly from each publisher’s server (like visiting their site, so they see your IP address; no referrer is sent). Turn off to load nothing from other sites until you tap a story.');
 }
 
 function blockedPanel() {

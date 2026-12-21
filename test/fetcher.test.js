@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dedupe, titleTokens, similarTitles } from '../fetcher/lib/dedupe.js';
 import { passesGate, gateSources, gateItems } from '../fetcher/lib/gate.js';
-import { canonicalUrl, toPlainText, truncate, assignTopics, compileTopicKeywords, normalizeEntry } from '../fetcher/lib/normalize.js';
+import { canonicalUrl, toPlainText, truncate, assignTopics, compileTopicKeywords, normalizeEntry, pickImage } from '../fetcher/lib/normalize.js';
 import { buildItems, buildMeta } from '../fetcher/lib/build.js';
 import { validateConfig, flattenTopics } from '../fetcher/lib/config.js';
 
@@ -78,6 +78,22 @@ test('sub-topics pull in their area; dotted keywords match', () => {
   const kw = compileTopicKeywords({ 'us-canada': ['u.s.'], ai: ['ai'] });
   assert.deepEqual(assignTopics([], 'The U.S. bets on AI.', kw, tree).sort(), ['ai', 'tech', 'us-canada', 'world']);
   assert.deepEqual(assignTopics([], 'Thus spoke', kw, tree), []);
+});
+
+test('only_for limits keyword topics to sources covering those areas', () => {
+  const tree = flattenTopics({ world: { name: 'World', sub: { 'us-canada': 'US' } }, culture: 'Culture' });
+  const kw = compileTopicKeywords({ 'us-canada': { only_for: ['world'], words: ['american'] } });
+  assert.deepEqual(assignTopics(['culture'], 'An American film', kw, tree), ['culture']);
+  assert.deepEqual(assignTopics(['world'], 'An American envoy', kw, tree).sort(), ['us-canada', 'world']);
+});
+
+test('pickImage prefers wide media images and skips tracking pixels', () => {
+  const src = { type: 'article' };
+  assert.equal(pickImage({ 'media:content': [{ $: { url: 'https://i.x/a.jpg?w=140', width: '140' } }, { $: { url: 'https://i.x/a.jpg?w=460', width: '460' } }] }, src), 'https://i.x/a.jpg?w=460');
+  assert.equal(pickImage({ content: '<img src="https://c.x/count.gif"><img src="https://c.x/photo.jpg">' }, src), 'https://c.x/photo.jpg');
+  assert.equal(pickImage({ 'media:thumbnail': [{ $: { url: 'https://ichef.bbci.co.uk/ace/standard/240/p/a.jpg', width: '240' } }] }, src), 'https://ichef.bbci.co.uk/ace/standard/480/p/a.jpg');
+  assert.equal(pickImage({ content: '<img src="http://insecure.x/a.jpg">' }, src), null);
+  assert.equal(pickImage({}, { type: 'podcast' }, 'https://p.x/show.jpg'), 'https://p.x/show.jpg');
 });
 
 test('dedupe merges topics from duplicate copies', () => {

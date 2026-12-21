@@ -5,7 +5,14 @@ export const USER_AGENT = 'xyzNews-fetcher/1.0 (+https://github.com/yiftachz/xyz
 
 const parser = new Parser({
   customFields: {
-    item: [['media:group', 'media:group'], ['dc:date', 'dc:date'], 'published', 'updated'],
+    item: [
+      ['media:group', 'media:group'],
+      ['media:thumbnail', 'media:thumbnail', { keepArray: true }],
+      ['media:content', 'media:content', { keepArray: true }],
+      ['dc:date', 'dc:date'],
+      'published',
+      'updated',
+    ],
   },
 });
 
@@ -21,7 +28,7 @@ export async function fetchFeed(url, { timeoutMs = 20000 } = {}) {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const xml = await res.text();
   const feed = await parser.parseString(xml);
-  return feed.items || [];
+  return { entries: feed.items || [], image: feed.itunes?.image || feed.image?.url || null };
 }
 
 // Runs fn over items with at most `limit` in flight.

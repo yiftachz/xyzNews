@@ -173,3 +173,14 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 }
 .toast { display: flex; align-items: center; gap: 12px; }
 .toast-action { border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; }
+
+/* ---------- Thumbnails ---------- */
+.card-link { display: flex; gap: 12px; align-items: flex-start; }
+.card-text { flex: 1; min-width: 0; }
+.thumb {
+  flex: none; width: 92px; height: 92px; object-fit: cover; border-radius: 10px;
+  background: var(--chip); margin-top: 2px;
+}
+@media (min-width: 560px) { .thumb { width: 128px; height: 96px; } }
+.switch { cursor: pointer; }
+.switch input { width: 22px; height: 22px; accent-color: var(--accent); }

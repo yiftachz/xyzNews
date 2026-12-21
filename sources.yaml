@@ -90,12 +90,24 @@ topics:
 # Extra topics are added to an item when its title or summary contains one of these words or
 # phrases (whole words, case-insensitive). The source's own topics always apply.
 # Keep words unambiguous: "us" or "series" would match far too much.
+# A topic can be limited to items whose source covers certain areas (only_for), e.g. a film review
+# that mentions "American" should not count as US news.
 topic_keywords:
-  us-canada: [united states, u.s., america, american, americans, canada, canadian, california, texas, new york, washington dc]
-  europe: [europe, european, eu, ukraine, ukrainian, russia, russian, kremlin, putin, zelensky, germany, german, france, french, macron, italy, spain, poland, nato, brussels]
-  asia: [china, chinese, beijing, xi jinping, japan, japanese, india, indian, modi, korea, korean, taiwan, pakistan, indonesia, vietnam, philippines, bangladesh, thailand, myanmar, afghanistan]
-  africa: [africa, african, nigeria, kenya, ethiopia, sudan, congo, south africa, somalia, ghana, sahel]
-  latin-america: [latin america, mexico, mexican, brazil, brazilian, argentina, venezuela, colombia, chile, peru, cuba]
+  us-canada:
+    only_for: [world, politics, business, israel-middle-east]
+    words: [united states, u.s., america, american, americans, canada, canadian, california, texas, new york, washington dc]
+  europe:
+    only_for: [world, politics, business, israel-middle-east]
+    words: [europe, european, eu, ukraine, ukrainian, russia, russian, kremlin, putin, zelensky, germany, german, france, french, macron, italy, spain, poland, nato, brussels]
+  asia:
+    only_for: [world, politics, business, israel-middle-east]
+    words: [china, chinese, beijing, xi jinping, japan, japanese, india, indian, modi, korea, korean, taiwan, pakistan, indonesia, vietnam, philippines, bangladesh, thailand, myanmar, afghanistan]
+  africa:
+    only_for: [world, politics, business, israel-middle-east]
+    words: [africa, african, nigeria, kenya, ethiopia, sudan, congo, south africa, somalia, ghana, sahel]
+  latin-america:
+    only_for: [world, politics, business, israel-middle-east]
+    words: [latin america, mexico, mexican, brazil, brazilian, argentina, venezuela, colombia, chile, peru, cuba]
   us-politics: [congress, senate, senator, white house, republican, republicans, democrat, democrats, gop, supreme court, house speaker, trump administration]
   uk-politics: [westminster, downing street, labour, tory, tories, starmer, reform uk, lib dems, house of commons]
   ai: [ai, a.i., artificial intelligence, chatgpt, openai, anthropic, llm, llms, machine learning, chatbot, chatbots, deepmind]

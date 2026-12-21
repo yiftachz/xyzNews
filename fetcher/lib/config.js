@@ -16,7 +16,10 @@ export function validateConfig(doc) {
   const errors = [];
   const topics = flattenTopics(doc.topics || {}, errors);
   const topicKeywords = doc.topic_keywords || {};
-  for (const t of Object.keys(topicKeywords)) if (!topics[t]) errors.push(`topic_keywords: unknown topic "${t}"`);
+  for (const [t, spec] of Object.entries(topicKeywords)) {
+    if (!topics[t]) errors.push(`topic_keywords: unknown topic "${t}"`);
+    for (const a of (!Array.isArray(spec) && spec?.only_for) || []) if (!topics[a]) errors.push(`topic_keywords.${t}.only_for: unknown topic "${a}"`);
+  }
   const seen = new Set();
   const sources = (doc.sources || []).filter((s, i) => {
     const where = `sources[${i}] (${s?.id ?? 'no id'})`;

@@ -17,6 +17,7 @@ export function defaultPrefs() {
     mediaTypes: [],
     topics: [],
     exploreRate: 0.25,
+    showImages: true,
     blockedSources: [],
     // Choices the user has already been shown, so new ones can be marked "new".
     knownMediaTypes: [],

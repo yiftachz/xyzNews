@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig } from './lib/config.js';
 import { gateSources } from './lib/gate.js';
 import { fetchFeed, mapLimit } from './lib/fetch-rss.js';
-import { normalizeEntry, compileTopicKeywords } from './lib/normalize.js';
+import { normalizeEntry, compileTopicKeywords, assignTopics } from './lib/normalize.js';
 import { buildItems, buildMeta } from './lib/build.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,8 +34,8 @@ async function main() {
   const compiledKeywords = compileTopicKeywords(config.topicKeywords);
   const results = await mapLimit(allowed, 8, async (source) => {
     try {
-      const entries = await fetchFeed(source.url);
-      const items = entries.map((e) => normalizeEntry(e, source, { now, compiledKeywords, topicTree: config.topics })).filter(Boolean);
+      const { entries, image } = await fetchFeed(source.url);
+      const items = entries.map((e) => normalizeEntry(e, source, { now, compiledKeywords, topicTree: config.topics, feedImage: image })).filter(Boolean);
       return { source, items };
     } catch (err) {
       return { source, items: [], error: err.cause?.code || err.message };
@@ -53,8 +53,14 @@ async function main() {
   }
 
   const previous = await readExisting();
+  // Re-tag stored items with the current topic rules, so edits to sources.yaml apply right away.
+  const sourcesById = new Map(allowed.map((s) => [s.id, s]));
+  const existing = (previous?.items || []).map((it) => {
+    const src = sourcesById.get(it.source_id);
+    return src ? { ...it, topics: assignTopics(src.topics, `${it.title} ${it.summary}`, compiledKeywords, config.topics) } : it;
+  });
   const items = buildItems({
-    existing: previous?.items || [],
+    existing,
     fresh: results.flatMap((r) => r.items),
     sources: allowed,
     settings: config.settings,

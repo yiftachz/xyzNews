@@ -50,8 +50,11 @@ export function dedupe(items, { titleThreshold = 0.85 } = {}) {
       // (e.g. BBC World + BBC Europe => tagged world AND europe).
       const prev = kept[dupIndex].item;
       const winner = item.credibility_tier < prev.credibility_tier ? item : prev;
+      const other = winner === item ? prev : item;
       const topics = [...new Set([...prev.topics, ...item.topics])];
-      kept[dupIndex] = { item: { ...winner, topics }, tokens: winner === item ? tokens : kept[dupIndex].tokens };
+      // Fill fields the kept copy lacks (e.g. older stored items get images/labels from a fresh copy).
+      const merged = { ...winner, topics, image: winner.image || other.image || null, label: winner.label || other.label || null };
+      kept[dupIndex] = { item: merged, tokens: winner === item ? tokens : kept[dupIndex].tokens };
       byUrl.set(key, dupIndex);
     }
   }

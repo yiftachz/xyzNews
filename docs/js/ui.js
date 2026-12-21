@@ -35,7 +35,16 @@ export const DOWN_REASONS = [
 ];
 
 // entry: { item, explore, seen }. handlers: { onOpen(item), onUp(item, card), onDown(item, kind, card) }
-export function renderCard(entry, { now = Date.now(), vote = null, handlers }) {
+// Thumbnails load straight from the publisher (no proxy), without a Referer header.
+function thumbnail(item) {
+  const src = item.image && safeUrl(item.image);
+  if (!src || !src.startsWith('https://')) return null;
+  const img = el('img', { class: 'thumb', src, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+  img.addEventListener('error', () => img.remove());
+  return img;
+}
+
+export function renderCard(entry, { now = Date.now(), vote = null, showImages = true, handlers }) {
   const { item } = entry;
   const href = safeUrl(item.url);
   const meta = el('div', { class: 'card-meta' },
@@ -48,8 +57,10 @@ export function renderCard(entry, { now = Date.now(), vote = null, handlers }) {
     entry.seen ? el('span', { class: 'chip-label' }, 'Seen') : null,
   );
   const body = el(href ? 'a' : 'div', href ? { class: 'card-link', href, target: '_blank', rel: 'noopener' } : { class: 'card-link' },
-    el('h2', { class: 'card-title' }, item.title),
-    item.summary ? el('p', { class: 'card-summary' }, item.summary) : null,
+    el('div', { class: 'card-text' },
+      el('h2', { class: 'card-title' }, item.title),
+      item.summary ? el('p', { class: 'card-summary' }, item.summary) : null),
+    showImages ? thumbnail(item) : null,
   );
   body.addEventListener('click', () => handlers.onOpen(item));
 

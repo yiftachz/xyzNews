@@ -66,19 +66,27 @@ function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 // Compiles topic_keywords into regexes once. Matches whole words/phrases, so "ai" never matches "rain"
 // and "u.s." works despite the dots.
 export function compileTopicKeywords(topicKeywords) {
-  return Object.entries(topicKeywords).map(([topic, words]) => ({
-    topic,
-    re: new RegExp(`(?<![\\p{L}\\p{N}])(${words.map((w) => escapeRe(String(w).toLowerCase())).join('|')})(?![\\p{L}\\p{N}])`, 'iu'),
-  }));
+  return Object.entries(topicKeywords).map(([topic, spec]) => {
+    const words = Array.isArray(spec) ? spec : spec?.words || [];
+    return {
+      topic,
+      onlyFor: Array.isArray(spec) ? null : spec?.only_for || null,
+      re: new RegExp(`(?<![\\p{L}\\p{N}])(${words.map((w) => escapeRe(String(w).toLowerCase())).join('|')})(?![\\p{L}\\p{N}])`, 'iu'),
+    };
+  });
 }
 
 // Source topics + keyword topics, plus the parent area of every sub-topic.
 // topicTree: { id: { parent } } (from config); optional for flat topic lists.
 export function assignTopics(sourceTopics, text, compiledKeywords, topicTree = {}) {
+  const withAreas = (list) => new Set([...list, ...list.map((t) => topicTree[t]?.parent).filter(Boolean)]);
+  const sourceAreas = withAreas(sourceTopics);
   const topics = new Set(sourceTopics);
-  for (const { topic, re } of compiledKeywords) if (re.test(text)) topics.add(topic);
-  for (const t of [...topics]) if (topicTree[t]?.parent) topics.add(topicTree[t].parent);
-  return [...topics];
+  for (const { topic, re, onlyFor } of compiledKeywords) {
+    if (onlyFor && !onlyFor.some((a) => sourceAreas.has(a))) continue;
+    if (re.test(text)) topics.add(topic);
+  }
+  return [...withAreas([...topics])];
 }
 
 function pickDate(entry) {
@@ -96,13 +104,63 @@ function pickSummary(entry) {
     (typeof media === 'string' ? media : media?._) || entry.content || entry.description || '';
 }
 
+// ---------- images ----------
+
+const PIXEL = /count\.gif|pixel|tracking|spacer|\/1x1|feedburner|doubleclick|gravatar|emoji|favicon|logo/i;
+
+function httpsImage(raw) {
+  if (!raw) return null;
+  const url = decodeEntities(String(raw).trim());
+  if (!/^https:\/\//i.test(url) || PIXEL.test(url) || /\.(svg|gif)(\?|$)/i.test(url)) return null;
+  // BBC serves 240px thumbnails in feeds; the same image exists at 480px.
+  return url.replace(/(ichef\.bbci\.co\.uk\/ace\/(?:standard|ws)\/)240\//, '$1480/');
+}
+
+const attrs = (x) => x?.$ || {};
+const isImageType = (a) => /^image\//i.test(a.type || '') || a.medium === 'image' || (!a.type && !a.medium && /\.(jpe?g|png|webp)(\?|$)/i.test(a.url || ''));
+
+// Best image for an entry: media:thumbnail / media:content (widest), image enclosure, YouTube
+// thumbnail, iTunes episode art, first <img> in the HTML. Podcasts fall back to the show's artwork.
+export function pickImage(entry, source, feedImage = null) {
+  const candidates = [];
+  for (const t of entry['media:thumbnail'] || []) candidates.push({ url: attrs(t).url, w: Number(attrs(t).width) || 0 });
+  for (const c of entry['media:content'] || []) {
+    const a = attrs(c);
+    if (isImageType(a)) candidates.push({ url: a.url, w: Number(a.width) || 0 });
+    for (const t of c['media:thumbnail'] || []) candidates.push({ url: attrs(t).url, w: Number(attrs(t).width) || 0 });
+  }
+  if (/^image\//i.test(entry.enclosure?.type || '')) candidates.push({ url: entry.enclosure.url, w: 0 });
+  const yt = entry['media:group']?.['media:thumbnail']?.[0];
+  if (yt) candidates.push({ url: attrs(yt).url, w: Number(attrs(yt).width) || 480 });
+  if (typeof entry.itunes?.image === 'string') candidates.push({ url: entry.itunes.image, w: 0 });
+  // Prefer the widest known size, but skip huge originals (slow on phones) when a smaller one exists.
+  const sized = candidates.map((c) => ({ ...c, url: httpsImage(c.url) })).filter((c) => c.url);
+  sized.sort((a, b) => score(b.w) - score(a.w));
+  if (sized[0]) return sized[0].url;
+  for (const html of [entry['content:encoded'], entry.content, entry.description, entry.summary]) {
+    if (typeof html !== 'string') continue;
+    for (const m of html.matchAll(/<img\b[^>]*>/gi)) {
+      const tag = m[0];
+      const w = Number((/\bwidth=["']?(\d+)/i.exec(tag) || [])[1] || 0);
+      if (w && w < 50) continue;
+      const url = httpsImage((/\bsrc=["']([^"']+)/i.exec(tag) || [])[1]);
+      if (url) return url;
+    }
+  }
+  return source.type === 'podcast' || source.type === 'video' ? httpsImage(feedImage) : null;
+}
+function score(w) {
+  if (!w) return 300; // unknown size: assume medium
+  return w > 1600 ? 1600 - (w - 1600) / 10 : w;
+}
+
 function pickUrl(entry) {
   const link = typeof entry.link === 'string' ? entry.link : entry.link?.href;
   return link || (entry.guid && /^https?:\/\//.test(entry.guid) ? entry.guid : null) || entry.enclosure?.url || null;
 }
 
 // Returns a schema item, or null if the entry is unusable.
-export function normalizeEntry(entry, source, { now = Date.now(), compiledKeywords = [], topicTree = {} } = {}) {
+export function normalizeEntry(entry, source, { now = Date.now(), compiledKeywords = [], topicTree = {}, feedImage = null } = {}) {
   const title = toPlainText(entry.title);
   const rawUrl = pickUrl(entry);
   const canonical = rawUrl && canonicalUrl(rawUrl);
@@ -123,5 +181,6 @@ export function normalizeEntry(entry, source, { now = Date.now(), compiledKeywor
     topics: assignTopics(source.topics, `${title} ${summary}`, compiledKeywords, topicTree),
     credibility_tier: source.tier,
     label: null,
+    image: pickImage(entry, source, feedImage),
   };
 }
