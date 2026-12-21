@@ -63,17 +63,21 @@ export function itemId(canonical) {
 
 function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
-// Compiles topic_keywords into regexes once.
+// Compiles topic_keywords into regexes once. Matches whole words/phrases, so "ai" never matches "rain"
+// and "u.s." works despite the dots.
 export function compileTopicKeywords(topicKeywords) {
   return Object.entries(topicKeywords).map(([topic, words]) => ({
     topic,
-    re: new RegExp(`\\b(${words.map((w) => escapeRe(String(w).toLowerCase())).join('|')})\\b`, 'i'),
+    re: new RegExp(`(?<![\\p{L}\\p{N}])(${words.map((w) => escapeRe(String(w).toLowerCase())).join('|')})(?![\\p{L}\\p{N}])`, 'iu'),
   }));
 }
 
-export function assignTopics(sourceTopics, text, compiledKeywords) {
+// Source topics + keyword topics, plus the parent area of every sub-topic.
+// topicTree: { id: { parent } } (from config); optional for flat topic lists.
+export function assignTopics(sourceTopics, text, compiledKeywords, topicTree = {}) {
   const topics = new Set(sourceTopics);
   for (const { topic, re } of compiledKeywords) if (re.test(text)) topics.add(topic);
+  for (const t of [...topics]) if (topicTree[t]?.parent) topics.add(topicTree[t].parent);
   return [...topics];
 }
 
@@ -98,7 +102,7 @@ function pickUrl(entry) {
 }
 
 // Returns a schema item, or null if the entry is unusable.
-export function normalizeEntry(entry, source, { now = Date.now(), compiledKeywords = [] } = {}) {
+export function normalizeEntry(entry, source, { now = Date.now(), compiledKeywords = [], topicTree = {} } = {}) {
   const title = toPlainText(entry.title);
   const rawUrl = pickUrl(entry);
   const canonical = rawUrl && canonicalUrl(rawUrl);
@@ -116,7 +120,7 @@ export function normalizeEntry(entry, source, { now = Date.now(), compiledKeywor
     published: new Date(published).toISOString(),
     summary,
     media_type: source.type,
-    topics: assignTopics(source.topics, `${title} ${summary}`, compiledKeywords),
+    topics: assignTopics(source.topics, `${title} ${summary}`, compiledKeywords, topicTree),
     credibility_tier: source.tier,
     label: null,
   };

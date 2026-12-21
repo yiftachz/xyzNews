@@ -8,32 +8,132 @@ settings:
   max_tier: 2
   keep_days: 7            # drop items older than this
   max_items: 1500         # total cap for docs/data/feed.json
-  max_items_per_source: 100  # stops one high-volume feed from crowding out the rest
+  max_items_per_source: 40   # stops one high-volume feed from crowding out the rest
 
-# Topics shown in onboarding/Settings. Only topics used by at least one source appear in the app.
+# Topics shown in onboarding/Settings: areas, each with optional sub-topics (drill-down).
+# An item tagged with a sub-topic is always tagged with its area too, so picking an area covers
+# everything in it, while picking only a sub-topic narrows it down.
+# Only topics that actually occur in the feed appear in the app.
 topics:
-  world: World news
-  technology: Technology
-  science: Science
-  health: Health
-  business: Business & economics
-  israel-middle-east: Israel & Middle East
-  culture: Culture
-  sports: Sports
-  environment: Environment
+  world:
+    name: World news
+    sub:
+      us-canada: US & Canada
+      europe: Europe
+      asia: Asia
+      africa: Africa
+      latin-america: Latin America
+  politics:
+    name: Politics
+    sub:
+      us-politics: US politics
+      uk-politics: UK politics
+  technology:
+    name: Technology
+    sub:
+      ai: AI
+      cybersecurity: Cybersecurity
+      gadgets: Gadgets & apps
+  science:
+    name: Science
+    sub:
+      space: Space
+      physics-math: Physics & maths
+      life-sciences: Biology & life sciences
+  health:
+    name: Health
+    sub:
+      medicine: Medicine & research
+      mental-health: Mental health
+      nutrition-fitness: Nutrition & fitness
+  business:
+    name: Business & economics
+    sub:
+      markets: Markets & finance
+      economy: Economy & policy
+      companies: Companies & startups
+  israel-middle-east:
+    name: Israel & Middle East
+    sub:
+      israel: Israel
+      palestinian-territories: Gaza & West Bank
+      iran: Iran
+      arab-states: Arab states
+  culture:
+    name: Culture
+    sub:
+      film-tv: Film & TV
+      music: Music
+      books: Books
+      gaming: Gaming
+  sports:
+    name: Sports
+    sub:
+      football: Football (soccer)
+      tennis: Tennis
+      basketball: Basketball
+      formula-1: Formula 1
+  environment:
+    name: Environment
+    sub:
+      climate: Climate
+      energy: Energy
+      nature: Nature & wildlife
+  education:
+    name: Education
+  food-travel:
+    name: Food & travel
+    sub:
+      food: Food
+      travel: Travel
 
-# Extra topics are added to an item when its title or summary contains one of these words
-# (whole-word, case-insensitive). The source's own topics always apply.
+# Extra topics are added to an item when its title or summary contains one of these words or
+# phrases (whole words, case-insensitive). The source's own topics always apply.
+# Keep words unambiguous: "us" or "series" would match far too much.
 topic_keywords:
-  israel-middle-east: [israel, israeli, israelis, gaza, hamas, hezbollah, iran, iranian, lebanon, syria, syrian, west bank, jerusalem, tel aviv, idf, netanyahu, houthi, houthis, yemen, iraq, palestinian, palestinians, saudi]
-  environment: [climate, emissions, wildfire, wildfires, biodiversity, deforestation, drought, renewable, renewables, pollution, heatwave, net zero]
-  health: [vaccine, vaccines, cancer, covid, disease, hospital, hospitals, obesity, mental health, pandemic, dementia, fda, nhs]
-  technology: [ai, artificial intelligence, chatgpt, openai, smartphone, cyberattack, semiconductor, semiconductors, chip, chips, software, robot, robots]
-  science: [astronomers, physicists, telescope, genome, fossil, fossils, quantum, asteroid, nasa]
-  business: [inflation, interest rates, stocks, tariff, tariffs, gdp, central bank, recession, earnings, economy]
-  sports: [world cup, premier league, nba, nfl, olympics, champions league]
+  us-canada: [united states, u.s., america, american, americans, canada, canadian, california, texas, new york, washington dc]
+  europe: [europe, european, eu, ukraine, ukrainian, russia, russian, kremlin, putin, zelensky, germany, german, france, french, macron, italy, spain, poland, nato, brussels]
+  asia: [china, chinese, beijing, xi jinping, japan, japanese, india, indian, modi, korea, korean, taiwan, pakistan, indonesia, vietnam, philippines, bangladesh, thailand, myanmar, afghanistan]
+  africa: [africa, african, nigeria, kenya, ethiopia, sudan, congo, south africa, somalia, ghana, sahel]
+  latin-america: [latin america, mexico, mexican, brazil, brazilian, argentina, venezuela, colombia, chile, peru, cuba]
+  us-politics: [congress, senate, senator, white house, republican, republicans, democrat, democrats, gop, supreme court, house speaker, trump administration]
+  uk-politics: [westminster, downing street, labour, tory, tories, starmer, reform uk, lib dems, house of commons]
+  ai: [ai, a.i., artificial intelligence, chatgpt, openai, anthropic, llm, llms, machine learning, chatbot, chatbots, deepmind]
+  cybersecurity: [cyberattack, cyberattacks, cyber attack, hackers, hacked, ransomware, malware, data breach, phishing, cybersecurity, spyware]
+  gadgets: [iphone, android, smartphone, smartphones, laptop, gadget, gadgets, app store, apple watch, headphones, wearable]
+  technology: [software, semiconductor, semiconductors, robot, robots, tech giants, big tech]
+  space: [nasa, spacex, rocket, astronaut, astronauts, telescope, mars, lunar, satellite, satellites, orbit, asteroid, galaxy, spacecraft, space station, esa]
+  physics-math: [physics, physicist, physicists, quantum, particle, mathematician, mathematicians, mathematics, theorem]
+  life-sciences: [gene, genes, genetic, genome, dna, evolution, species, protein, biology, biologist, neuroscience, fossil, fossils]
+  medicine: [cancer, vaccine, vaccines, clinical trial, disease, surgery, fda, alzheimer, dementia, diabetes, antibiotic, antibiotics, covid]
+  mental-health: [mental health, depression, anxiety, suicide, psychiatric, adhd, autism, loneliness]
+  nutrition-fitness: [diet, nutrition, exercise, fitness, obesity, weight loss, ozempic, wegovy]
+  health: [nhs, public health, hospital, hospitals]
+  markets: [stocks, stock market, shares, bonds, wall street, investors, nasdaq, ftse, bitcoin, crypto, interest rates]
+  economy: [economy, economic, inflation, gdp, recession, unemployment, tariff, tariffs, central bank, federal reserve]
+  companies: [startup, startups, ceo, merger, acquisition, ipo, earnings, layoffs]
+  israel: [israel, israeli, israelis, idf, knesset, netanyahu, tel aviv, jerusalem, hostages, haredi]
+  palestinian-territories: [gaza, west bank, palestinian, palestinians, hamas, unrwa, ramallah]
+  iran: [iran, iranian, tehran, khamenei, irgc]
+  arab-states: [saudi, saudi arabia, egypt, egyptian, jordan, lebanon, lebanese, hezbollah, syria, syrian, iraq, iraqi, yemen, houthi, houthis, qatar, uae, emirates, bahrain]
+  film-tv: [film, films, movie, movies, tv, television, netflix, hbo, oscar, oscars, box office]
+  music: [album, albums, song, songs, singer, rapper, grammy, grammys, concert]
+  books: [book, books, novel, novelist, poetry, booker prize, memoir]
+  gaming: [video game, video games, gaming, nintendo, playstation, xbox, gamers]
+  football: [premier league, champions league, fifa, uefa, la liga, serie a, world cup, arsenal, liverpool, chelsea, manchester united, manchester city]
+  tennis: [tennis, wimbledon, atp, wta, djokovic, alcaraz]
+  basketball: [nba, basketball, wnba, euroleague]
+  formula-1: [formula 1, formula one, f1, grand prix, verstappen]
+  sports: [olympics, nfl, cricket, rugby, golf]
+  climate: [climate, emissions, global warming, net zero, heatwave, wildfire, wildfires, drought, greenhouse gas]
+  energy: [energy, renewable, renewables, solar, wind power, nuclear power, electricity, opec, oil prices]
+  nature: [wildlife, biodiversity, conservation, deforestation, extinction, coral, endangered]
+  education: [schools, students, teachers, pupils, curriculum, tuition, education]
+  food: [recipe, recipes, restaurant, restaurants, chef, cooking]
+  travel: [tourism, tourists, airline, airlines, holiday, holidays, hotel, hotels]
 
-# Each source: id, name, type (article | video | podcast), url (feed), topics, tier (1-4), tier_note.
+# Each source: id, name, type (article | video | podcast), url (feed), topics (areas or sub-topics),
+# tier (1-4), tier_note.
 # tier_note = short justification, seeded from general public knowledge (Wikipedia's
 # "Reliable sources/Perennial sources" list, Media Bias/Fact Check). REVIEW THESE YOURSELF.
 sources:
@@ -151,7 +251,7 @@ sources:
     name: NASA News Releases
     type: article
     url: https://www.nasa.gov/news-release/feed/
-    topics: [science]
+    topics: [space]
     tier: 1
     tier_note: Primary source (official agency releases); accurate but promotional of its own work.
   - id: npr-science
@@ -204,7 +304,7 @@ sources:
     name: The Economist – Finance & economics
     type: article
     url: https://www.economist.com/finance-and-economics/rss.xml
-    topics: [business]
+    topics: [economy, markets]
     tier: 1
     tier_note: Rated "generally reliable" on Wikipedia RSP; paywalled; clear house editorial view.
   - id: ft
@@ -331,14 +431,14 @@ sources:
     name: Carbon Brief
     type: article
     url: https://www.carbonbrief.org/feed/
-    topics: [environment, science]
+    topics: [climate, science]
     tier: 1
     tier_note: Specialist climate science/policy site; fact-checked, data-driven.
   - id: inside-climate-news
     name: Inside Climate News
     type: article
     url: https://insideclimatenews.org/feed/
-    topics: [environment]
+    topics: [climate]
     tier: 2
     tier_note: Pulitzer-winning nonprofit newsroom; mission-driven framing.
   - id: yale-e360
@@ -348,6 +448,241 @@ sources:
     topics: [environment, science]
     tier: 1
     tier_note: Published by Yale School of the Environment; expert contributors.
+
+  # ---------- World news by region ----------
+  - id: bbc-us-canada
+    name: BBC News – US & Canada
+    type: article
+    url: https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml
+    topics: [us-canada]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: bbc-europe
+    name: BBC News – Europe
+    type: article
+    url: https://feeds.bbci.co.uk/news/world/europe/rss.xml
+    topics: [europe]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: bbc-asia
+    name: BBC News – Asia
+    type: article
+    url: https://feeds.bbci.co.uk/news/world/asia/rss.xml
+    topics: [asia]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: bbc-africa
+    name: BBC News – Africa
+    type: article
+    url: https://feeds.bbci.co.uk/news/world/africa/rss.xml
+    topics: [africa]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: bbc-latin-america
+    name: BBC News – Latin America
+    type: article
+    url: https://feeds.bbci.co.uk/news/world/latin_america/rss.xml
+    topics: [latin-america]
+    tier: 1
+    tier_note: See bbc-world.
+
+  # ---------- Politics ----------
+  - id: npr-politics
+    name: NPR – Politics
+    type: article
+    url: https://feeds.npr.org/1014/rss.xml
+    topics: [us-politics]
+    tier: 1
+    tier_note: See npr-world.
+  - id: politico
+    name: Politico
+    type: article
+    url: https://rss.politico.com/politics-news.xml
+    topics: [us-politics]
+    tier: 2
+    tier_note: Rated "generally reliable" on Wikipedia RSP; insider-focused, fast, some sourcing is anonymous.
+  - id: bbc-politics
+    name: BBC News – UK Politics
+    type: article
+    url: https://feeds.bbci.co.uk/news/politics/rss.xml
+    topics: [uk-politics]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: guardian-politics
+    name: The Guardian – Politics
+    type: article
+    url: https://www.theguardian.com/politics/rss
+    topics: [uk-politics]
+    tier: 1
+    tier_note: See guardian-world; left-leaning editorial line.
+
+  # ---------- Technology drill-down ----------
+  - id: guardian-ai
+    name: The Guardian – Artificial intelligence
+    type: article
+    url: https://www.theguardian.com/technology/artificialintelligenceai/rss
+    topics: [ai]
+    tier: 1
+    tier_note: See guardian-world.
+  - id: krebs-on-security
+    name: Krebs on Security
+    type: article
+    url: https://krebsonsecurity.com/feed/
+    topics: [cybersecurity]
+    tier: 1
+    tier_note: Investigative security journalist Brian Krebs; widely cited, careful sourcing.
+  - id: the-record
+    name: The Record
+    type: article
+    url: https://therecord.media/feed
+    topics: [cybersecurity]
+    tier: 2
+    tier_note: Cybersecurity newsroom owned by Recorded Future (a security company); solid reporting, note the ownership.
+
+  # ---------- Science drill-down ----------
+  - id: spacenews
+    name: SpaceNews
+    type: article
+    url: https://spacenews.com/feed/
+    topics: [space]
+    tier: 1
+    tier_note: Trade publication of record for the space industry.
+  - id: space-com
+    name: Space.com
+    type: article
+    url: https://www.space.com/feeds/all
+    topics: [space]
+    tier: 2
+    tier_note: Popular space news site; accurate but lighter, some commercial content.
+  - id: guardian-space
+    name: The Guardian – Space
+    type: article
+    url: https://www.theguardian.com/science/space/rss
+    topics: [space]
+    tier: 1
+    tier_note: See guardian-world.
+
+  # ---------- Health & business drill-down ----------
+  - id: guardian-mental-health
+    name: The Guardian – Mental health
+    type: article
+    url: https://www.theguardian.com/society/mental-health/rss
+    topics: [mental-health]
+    tier: 1
+    tier_note: See guardian-world; includes first-person and opinion pieces.
+  - id: guardian-economics
+    name: The Guardian – Economics
+    type: article
+    url: https://www.theguardian.com/business/economics/rss
+    topics: [economy]
+    tier: 1
+    tier_note: See guardian-world.
+
+  # ---------- Culture drill-down ----------
+  - id: guardian-film
+    name: The Guardian – Film
+    type: article
+    url: https://www.theguardian.com/film/rss
+    topics: [film-tv]
+    tier: 1
+    tier_note: See guardian-world; many reviews.
+  - id: guardian-music
+    name: The Guardian – Music
+    type: article
+    url: https://www.theguardian.com/music/rss
+    topics: [music]
+    tier: 1
+    tier_note: See guardian-world; many reviews.
+  - id: guardian-books
+    name: The Guardian – Books
+    type: article
+    url: https://www.theguardian.com/books/rss
+    topics: [books]
+    tier: 1
+    tier_note: See guardian-world; many reviews.
+  - id: guardian-games
+    name: The Guardian – Games
+    type: article
+    url: https://www.theguardian.com/games/rss
+    topics: [gaming]
+    tier: 1
+    tier_note: See guardian-world; many reviews.
+
+  # ---------- Sports drill-down ----------
+  - id: bbc-football
+    name: BBC Sport – Football
+    type: article
+    url: https://feeds.bbci.co.uk/sport/football/rss.xml
+    topics: [football]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: bbc-tennis
+    name: BBC Sport – Tennis
+    type: article
+    url: https://feeds.bbci.co.uk/sport/tennis/rss.xml
+    topics: [tennis]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: bbc-basketball
+    name: BBC Sport – Basketball
+    type: article
+    url: https://feeds.bbci.co.uk/sport/basketball/rss.xml
+    topics: [basketball]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: bbc-formula-1
+    name: BBC Sport – Formula 1
+    type: article
+    url: https://feeds.bbci.co.uk/sport/formula1/rss.xml
+    topics: [formula-1]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: sky-sports
+    name: Sky Sports
+    type: article
+    url: https://www.skysports.com/rss/12040
+    topics: [sports]
+    tier: 2
+    tier_note: Major UK sports broadcaster; reliable for results and transfers, holds broadcast rights.
+
+  # ---------- Education ----------
+  - id: guardian-education
+    name: The Guardian – Education
+    type: article
+    url: https://www.theguardian.com/education/rss
+    topics: [education]
+    tier: 1
+    tier_note: See guardian-world.
+  - id: the-conversation
+    name: The Conversation
+    type: article
+    url: https://theconversation.com/global/articles.atom
+    topics: [education, science]
+    tier: 2
+    tier_note: Articles written by academics, edited by journalists; rated "generally reliable" on Wikipedia RSP; expertise varies by author.
+
+  # ---------- Food & travel ----------
+  - id: guardian-food
+    name: The Guardian – Food
+    type: article
+    url: https://www.theguardian.com/food/rss
+    topics: [food]
+    tier: 1
+    tier_note: See guardian-world; recipes and reviews.
+  - id: npr-food
+    name: NPR – Food
+    type: article
+    url: https://feeds.npr.org/1053/rss.xml
+    topics: [food]
+    tier: 1
+    tier_note: See npr-world.
+  - id: guardian-travel
+    name: The Guardian – Travel
+    type: article
+    url: https://www.theguardian.com/travel/rss
+    topics: [travel]
+    tier: 1
+    tier_note: See guardian-world.
 
   # ---------- Video (YouTube channel RSS) ----------
   - id: yt-pbs-newshour
@@ -368,14 +703,14 @@ sources:
     name: Veritasium (YouTube)
     type: video
     url: https://www.youtube.com/feeds/videos.xml?channel_id=UCHnyfMqiRRG1u-2MsSQLbXA
-    topics: [science]
+    topics: [physics-math]
     tier: 2
     tier_note: Physics/science explainers by a PhD science communicator; some sponsored content.
   - id: yt-3blue1brown
     name: 3Blue1Brown (YouTube)
     type: video
     url: https://www.youtube.com/feeds/videos.xml?channel_id=UCYO_jab_esuFRV4b17AJtAw
-    topics: [science, technology]
+    topics: [physics-math]
     tier: 1
     tier_note: Mathematics education; content is checkable proofs and derivations.
   - id: yt-vox
@@ -412,7 +747,7 @@ sources:
     name: Planet Money (NPR)
     type: podcast
     url: https://feeds.npr.org/510289/podcast.xml
-    topics: [business]
+    topics: [economy]
     tier: 1
     tier_note: NPR economics show; see npr-world.
   - id: pod-hard-fork

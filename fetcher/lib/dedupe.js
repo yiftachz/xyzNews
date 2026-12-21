@@ -45,8 +45,13 @@ export function dedupe(items, { titleThreshold = 0.85 } = {}) {
     if (dupIndex === undefined) {
       byUrl.set(key, kept.length);
       kept.push({ item, tokens });
-    } else if (item.credibility_tier < kept[dupIndex].item.credibility_tier) {
-      kept[dupIndex] = { item, tokens };
+    } else {
+      // Same story from two places: keep the more reliable copy, but keep both copies' topics
+      // (e.g. BBC World + BBC Europe => tagged world AND europe).
+      const prev = kept[dupIndex].item;
+      const winner = item.credibility_tier < prev.credibility_tier ? item : prev;
+      const topics = [...new Set([...prev.topics, ...item.topics])];
+      kept[dupIndex] = { item: { ...winner, topics }, tokens: winner === item ? tokens : kept[dupIndex].tokens };
       byUrl.set(key, dupIndex);
     }
   }

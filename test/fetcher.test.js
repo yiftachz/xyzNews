@@ -4,7 +4,7 @@ import { dedupe, titleTokens, similarTitles } from '../fetcher/lib/dedupe.js';
 import { passesGate, gateSources, gateItems } from '../fetcher/lib/gate.js';
 import { canonicalUrl, toPlainText, truncate, assignTopics, compileTopicKeywords, normalizeEntry } from '../fetcher/lib/normalize.js';
 import { buildItems, buildMeta } from '../fetcher/lib/build.js';
-import { validateConfig } from '../fetcher/lib/config.js';
+import { validateConfig, flattenTopics } from '../fetcher/lib/config.js';
 
 const item = (over) => ({
   id: over.url, title: 'Some title here', url: 'https://example.com/a', source_id: 's1', source_name: 'S1',
@@ -73,6 +73,22 @@ test('assignTopics adds keyword topics on whole words only', () => {
   assert.deepEqual(assignTopics(['world'], 'Rain in Spain', kw), ['world']); // "ai" inside "rain"/"spain" must not match
 });
 
+test('sub-topics pull in their area; dotted keywords match', () => {
+  const tree = flattenTopics({ world: { name: 'World', sub: { 'us-canada': 'US' } }, tech: { name: 'Tech', sub: { ai: 'AI' } } });
+  const kw = compileTopicKeywords({ 'us-canada': ['u.s.'], ai: ['ai'] });
+  assert.deepEqual(assignTopics([], 'The U.S. bets on AI.', kw, tree).sort(), ['ai', 'tech', 'us-canada', 'world']);
+  assert.deepEqual(assignTopics([], 'Thus spoke', kw, tree), []);
+});
+
+test('dedupe merges topics from duplicate copies', () => {
+  const out = dedupe([
+    item({ url: 'https://bbc.co.uk/x', canonical_url: 'https://bbc.co.uk/x', topics: ['world'], credibility_tier: 1 }),
+    item({ url: 'https://bbc.co.uk/x', canonical_url: 'https://bbc.co.uk/x', topics: ['world', 'europe'], credibility_tier: 1 }),
+  ]);
+  assert.equal(out.length, 1);
+  assert.deepEqual(out[0].topics.sort(), ['europe', 'world']);
+});
+
 test('normalizeEntry builds the schema and clamps future dates', () => {
   const now = Date.parse('2026-01-01T00:00:00Z');
   const src = { id: 's', name: 'Src', type: 'video', topics: ['science'], tier: 1 };
@@ -103,10 +119,11 @@ test('buildItems merges, drops old items, gates, caps per source and total', () 
 test('buildMeta derives topics and media types from sources', () => {
   const meta = buildMeta({
     sources: [{ id: 'a', name: 'A', type: 'video', tier: 1, topics: ['science'] }],
-    topics: { science: 'Science', sports: 'Sports' },
+    topics: { science: { name: 'Science', parent: null }, space: { name: 'Space', parent: 'science' }, sports: { name: 'Sports', parent: null } },
+    items: [{ topics: ['space'] }],
   });
   assert.deepEqual(meta.media_types, ['video']);
-  assert.deepEqual(meta.topics, [{ id: 'science', name: 'Science' }]);
+  assert.deepEqual(meta.topics, [{ id: 'science', name: 'Science', parent: null }, { id: 'space', name: 'Space', parent: 'science' }]);
 });
 
 test('validateConfig rejects bad sources but keeps good ones', () => {

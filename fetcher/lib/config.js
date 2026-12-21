@@ -13,9 +13,10 @@ export async function loadConfig(path) {
 
 export function validateConfig(doc) {
   const settings = { ...DEFAULT_SETTINGS, ...(doc.settings || {}) };
-  const topics = doc.topics || {};
-  const topicKeywords = doc.topic_keywords || {};
   const errors = [];
+  const topics = flattenTopics(doc.topics || {}, errors);
+  const topicKeywords = doc.topic_keywords || {};
+  for (const t of Object.keys(topicKeywords)) if (!topics[t]) errors.push(`topic_keywords: unknown topic "${t}"`);
   const seen = new Set();
   const sources = (doc.sources || []).filter((s, i) => {
     const where = `sources[${i}] (${s?.id ?? 'no id'})`;
@@ -33,4 +34,19 @@ export function validateConfig(doc) {
     return true;
   });
   return { settings, topics, topicKeywords, sources, errors };
+}
+
+// topics: { area: "Name" } or { area: { name, sub: { id: "Name" } } }  ->  { id: { name, parent } }
+export function flattenTopics(tree, errors = []) {
+  const flat = {};
+  for (const [id, val] of Object.entries(tree)) {
+    const name = typeof val === 'string' ? val : val?.name;
+    if (!name) { errors.push(`topics.${id}: missing name`); continue; }
+    flat[id] = { name, parent: null };
+    for (const [subId, subName] of Object.entries((typeof val === 'object' && val.sub) || {})) {
+      if (flat[subId] || tree[subId]) { errors.push(`topics.${id}.sub.${subId}: duplicate topic id`); continue; }
+      flat[subId] = { name: subName, parent: id };
+    }
+  }
+  return flat;
 }
