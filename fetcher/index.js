@@ -35,7 +35,7 @@ async function main() {
   const results = await mapLimit(allowed, 8, async (source) => {
     try {
       const entries = await fetchFeed(source.url);
-      const items = entries.map((e) => normalizeEntry(e, source, { now, compiledKeywords })).filter(Boolean);
+      const items = entries.map((e) => normalizeEntry(e, source, { now, compiledKeywords, topicTree: config.topics })).filter(Boolean);
       return { source, items };
     } catch (err) {
       return { source, items: [], error: err.cause?.code || err.message };
@@ -60,7 +60,7 @@ async function main() {
     settings: config.settings,
     now,
   });
-  const body = { version: 1, max_tier: config.settings.max_tier, ...buildMeta({ sources: allowed, topics: config.topics }), items };
+  const body = { version: 1, max_tier: config.settings.max_tier, ...buildMeta({ sources: allowed, topics: config.topics, items }), items };
 
   if (previous) {
     const { generated_at, ...prevBody } = previous;

@@ -38,13 +38,17 @@ export function buildItems({ existing = [], fresh = [], sources, settings, now =
   return capped.slice(0, settings.max_items).map(({ canonical_url, ...rest }) => rest);
 }
 
-// Topics and media types offered by the app are derived from the sources actually in the feed.
-export function buildMeta({ sources, topics }) {
-  const usedTopics = new Set(sources.flatMap((s) => s.topics));
+// Topics and media types offered by the app are derived from the data, not hard-coded:
+// a topic is offered if any item (or source) carries it; areas come before their sub-topics.
+export function buildMeta({ sources, topics, items = [] }) {
+  const used = new Set([...sources.flatMap((s) => s.topics), ...items.flatMap((i) => i.topics)]);
+  for (const id of [...used]) if (topics[id]?.parent) used.add(topics[id].parent);
   const mediaTypes = [...new Set(sources.map((s) => s.type))];
   return {
     media_types: mediaTypes,
-    topics: Object.entries(topics).filter(([id]) => usedTopics.has(id)).map(([id, name]) => ({ id, name })),
+    topics: Object.entries(topics)
+      .filter(([id]) => used.has(id))
+      .map(([id, t]) => ({ id, name: t.name, parent: t.parent })),
     sources: sources.map(({ id, name, type, tier, tier_note, topics: t }) => ({ id, name, type, tier, tier_note, topics: t })),
   };
 }

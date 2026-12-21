@@ -1,7 +1,7 @@
 // Service worker: offline app shell + last-seen feed.
 // Strategy: network first (always fresh when online), cache fallback (works offline).
 // Bump VERSION when the list of shell files changes.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `xyznews-${VERSION}`;
 const SHELL = [
   './',
@@ -9,6 +9,8 @@ const SHELL = [
   'css/app.css',
   'js/app.js',
   'js/feed.js',
+  'js/rank.js',
+  'js/refresh.js',
   'js/store.js',
   'js/ui.js',
   'manifest.webmanifest',
@@ -32,7 +34,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== self.location.origin) return; // never touch other sites
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return; // never touch other sites (incl. api.github.com)
   // Store without the query string so cache-busted feed URLs share one cache entry.
   const key = url.origin + url.pathname;
   event.respondWith(

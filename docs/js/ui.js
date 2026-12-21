@@ -8,6 +8,8 @@ const ICONS = {
   podcast: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   social: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
 };
+const THUMB_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 3 2l-1 4h5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>';
+const THUMB_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 13V4h3v9zM17 13l-4 7a2 2 0 0 1-3-2l1-4H6a2 2 0 0 1-2-2.3l1.2-6A2 2 0 0 1 7.2 4H17"/></svg>';
 
 export function icon(type) {
   return ICONS[type] || ICONS.article;
@@ -26,7 +28,15 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-export function renderCard(item, now = Date.now()) {
+export const DOWN_REASONS = [
+  { kind: 'down-topic', label: 'Not interested in this topic' },
+  { kind: 'down-source', label: 'Don’t trust this source' },
+  { kind: 'down-seen', label: 'Already seen it' },
+];
+
+// entry: { item, explore, seen }. handlers: { onOpen(item), onUp(item, card), onDown(item, kind, card) }
+export function renderCard(entry, { now = Date.now(), vote = null, handlers }) {
+  const { item } = entry;
   const href = safeUrl(item.url);
   const meta = el('div', { class: 'card-meta' },
     el('span', { html: icon(item.media_type), title: item.media_type }),
@@ -34,18 +44,50 @@ export function renderCard(item, now = Date.now()) {
     el('span', { 'aria-hidden': 'true' }, '·'),
     el('time', { datetime: item.published, title: new Date(item.published).toLocaleString() }, timeAgo(item.published, now)),
     item.label ? el('span', { class: 'chip-label' }, item.label) : null,
+    entry.explore ? el('span', { class: 'chip-label explore', title: 'Outside your usual topics, picked so you can discover new things' }, 'Explore') : null,
+    entry.seen ? el('span', { class: 'chip-label' }, 'Seen') : null,
   );
   const body = el(href ? 'a' : 'div', href ? { class: 'card-link', href, target: '_blank', rel: 'noopener' } : { class: 'card-link' },
     el('h2', { class: 'card-title' }, item.title),
     item.summary ? el('p', { class: 'card-summary' }, item.summary) : null,
   );
-  return el('article', { class: 'card', 'data-id': item.id }, meta, body);
+  body.addEventListener('click', () => handlers.onOpen(item));
+
+  const up = el('button', { class: 'vote', type: 'button', 'aria-label': 'More like this', 'aria-pressed': String(vote === 'up'), html: THUMB_UP });
+  const down = el('button', { class: 'vote', type: 'button', 'aria-label': 'Less like this', 'aria-expanded': 'false', html: THUMB_DOWN });
+  const reasons = el('div', { class: 'reasons', hidden: true, role: 'group', 'aria-label': 'Why less like this?' },
+    ...DOWN_REASONS.map((r) => el('button', { class: 'reason', type: 'button', onclick: () => handlers.onDown(item, r.kind, card) }, r.label)),
+    el('button', { class: 'reason cancel', type: 'button', onclick: () => toggleReasons(false) }, 'Cancel'),
+  );
+  const toggleReasons = (open) => {
+    reasons.hidden = !open;
+    down.setAttribute('aria-expanded', String(open));
+  };
+  up.addEventListener('click', () => {
+    if (up.getAttribute('aria-pressed') === 'true') return;
+    up.setAttribute('aria-pressed', 'true');
+    handlers.onUp(item, card);
+  });
+  down.addEventListener('click', () => toggleReasons(reasons.hidden));
+
+  const card = el('article', { class: 'card', 'data-id': item.id },
+    meta, body, el('div', { class: 'card-actions' }, up, down), reasons);
+  return card;
+}
+
+export function collapsedCard(message, onUndo) {
+  return el('div', { class: 'card collapsed' },
+    el('span', {}, message),
+    onUndo ? el('button', { class: 'link-btn', type: 'button', onclick: onUndo }, 'Undo') : null);
 }
 
 let toastTimer;
-export function toast(message, ms = 3500) {
+export function toast(message, { ms = 3500, action = null } = {}) {
   const t = document.getElementById('toast');
-  t.textContent = message;
+  t.replaceChildren(el('span', {}, message));
+  if (action) {
+    t.append(el('button', { class: 'toast-action', type: 'button', onclick: () => { t.hidden = true; action.onClick(); } }, action.label));
+  }
   t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, ms);
