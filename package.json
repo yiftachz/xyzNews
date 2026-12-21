@@ -1,0 +1,20 @@
+{
+  "name": "xyznews",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal news PWA with a GitHub Actions fetcher",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "fetch": "node fetcher/index.js",
+    "test": "node --test",
+    "serve": "node scripts/serve.js",
+    "icons": "node scripts/make-icons.js"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0",
+    "rss-parser": "^3.13.0"
+  }
+}

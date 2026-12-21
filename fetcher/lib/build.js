@@ -1,0 +1,50 @@
+// Pure feed-building steps (no I/O), so they can be unit tested.
+import { dedupe } from './dedupe.js';
+import { gateItems } from './gate.js';
+import { canonicalUrl } from './normalize.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const byNewest = (a, b) => Date.parse(b.published) - Date.parse(a.published);
+
+// existing: items from the previous feed.json. fresh: items fetched this run.
+export function buildItems({ existing = [], fresh = [], sources, settings, now = Date.now() }) {
+  const sourcesById = new Map(sources.map((s) => [s.id, s]));
+  const cutoff = now - settings.keep_days * DAY_MS;
+
+  // Existing items go first so they win ties (keeps first-seen dates of undated items stable).
+  const withCanonical = [...existing, ...fresh].map((it) => ({
+    ...it,
+    canonical_url: it.canonical_url || canonicalUrl(it.url) || it.url,
+  }));
+  const recent = withCanonical.filter((it) => Date.parse(it.published) >= cutoff);
+  const gated = gateItems(recent, sourcesById, settings.max_tier);
+  // Refresh source-derived fields in case sources.yaml changed.
+  for (const it of gated) {
+    const src = sourcesById.get(it.source_id);
+    it.source_name = src.name;
+    it.credibility_tier = src.tier;
+    it.media_type = src.type;
+  }
+  const unique = dedupe(gated).sort(byNewest);
+
+  const perSource = new Map();
+  const capped = unique.filter((it) => {
+    const n = (perSource.get(it.source_id) || 0) + 1;
+    perSource.set(it.source_id, n);
+    return n <= settings.max_items_per_source;
+  });
+
+  return capped.slice(0, settings.max_items).map(({ canonical_url, ...rest }) => rest);
+}
+
+// Topics and media types offered by the app are derived from the sources actually in the feed.
+export function buildMeta({ sources, topics }) {
+  const usedTopics = new Set(sources.flatMap((s) => s.topics));
+  const mediaTypes = [...new Set(sources.map((s) => s.type))];
+  return {
+    media_types: mediaTypes,
+    topics: Object.entries(topics).filter(([id]) => usedTopics.has(id)).map(([id, name]) => ({ id, name })),
+    sources: sources.map(({ id, name, type, tier, tier_note, topics: t }) => ({ id, name, type, tier, tier_note, topics: t })),
+  };
+}

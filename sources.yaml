@@ -1,0 +1,424 @@
+# xyzNews sources. Edit this file to add/remove sources or change the credibility gate.
+# The fetcher reads it on every run (hourly).
+
+settings:
+  # Credibility gate. Tiers: 1 = highly reliable, 2 = reliable, 3 = mixed / use with care, 4 = unreliable.
+  # Items from sources whose tier NUMBER is greater than max_tier are dropped.
+  # Default 2 = keep only tiers 1-2.
+  max_tier: 2
+  keep_days: 7            # drop items older than this
+  max_items: 1500         # total cap for docs/data/feed.json
+  max_items_per_source: 100  # stops one high-volume feed from crowding out the rest
+
+# Topics shown in onboarding/Settings. Only topics used by at least one source appear in the app.
+topics:
+  world: World news
+  technology: Technology
+  science: Science
+  health: Health
+  business: Business & economics
+  israel-middle-east: Israel & Middle East
+  culture: Culture
+  sports: Sports
+  environment: Environment
+
+# Extra topics are added to an item when its title or summary contains one of these words
+# (whole-word, case-insensitive). The source's own topics always apply.
+topic_keywords:
+  israel-middle-east: [israel, israeli, israelis, gaza, hamas, hezbollah, iran, iranian, lebanon, syria, syrian, west bank, jerusalem, tel aviv, idf, netanyahu, houthi, houthis, yemen, iraq, palestinian, palestinians, saudi]
+  environment: [climate, emissions, wildfire, wildfires, biodiversity, deforestation, drought, renewable, renewables, pollution, heatwave, net zero]
+  health: [vaccine, vaccines, cancer, covid, disease, hospital, hospitals, obesity, mental health, pandemic, dementia, fda, nhs]
+  technology: [ai, artificial intelligence, chatgpt, openai, smartphone, cyberattack, semiconductor, semiconductors, chip, chips, software, robot, robots]
+  science: [astronomers, physicists, telescope, genome, fossil, fossils, quantum, asteroid, nasa]
+  business: [inflation, interest rates, stocks, tariff, tariffs, gdp, central bank, recession, earnings, economy]
+  sports: [world cup, premier league, nba, nfl, olympics, champions league]
+
+# Each source: id, name, type (article | video | podcast), url (feed), topics, tier (1-4), tier_note.
+# tier_note = short justification, seeded from general public knowledge (Wikipedia's
+# "Reliable sources/Perennial sources" list, Media Bias/Fact Check). REVIEW THESE YOURSELF.
+sources:
+  # ---------- World news ----------
+  - id: bbc-world
+    name: BBC News – World
+    type: article
+    url: https://feeds.bbci.co.uk/news/world/rss.xml
+    topics: [world]
+    tier: 1
+    tier_note: Public broadcaster with strict editorial guidelines; "generally reliable" on Wikipedia RSP.
+  - id: npr-world
+    name: NPR – World
+    type: article
+    url: https://feeds.npr.org/1004/rss.xml
+    topics: [world]
+    tier: 1
+    tier_note: US public radio; "generally reliable" on Wikipedia RSP; high factual rating on MBFC.
+  - id: guardian-world
+    name: The Guardian – World
+    type: article
+    url: https://www.theguardian.com/world/rss
+    topics: [world]
+    tier: 1
+    tier_note: Rated "generally reliable" on Wikipedia RSP; left-leaning editorial line, news desk is solid.
+  - id: aljazeera
+    name: Al Jazeera English
+    type: article
+    url: https://www.aljazeera.com/xml/rss/all.xml
+    topics: [world]
+    tier: 2
+    tier_note: Rated "generally reliable" on Wikipedia RSP; Qatari state-funded, use care on Gulf and Israel coverage.
+  - id: dw
+    name: Deutsche Welle
+    type: article
+    url: https://rss.dw.com/rdf/rss-en-all
+    topics: [world]
+    tier: 1
+    tier_note: German public international broadcaster; "generally reliable" on Wikipedia RSP.
+  - id: france24
+    name: France 24
+    type: article
+    url: https://www.france24.com/en/rss
+    topics: [world]
+    tier: 2
+    tier_note: French state-owned international broadcaster; generally reliable, less depth than BBC/DW.
+
+  # ---------- Technology ----------
+  - id: ars-technica
+    name: Ars Technica
+    type: article
+    url: https://feeds.arstechnica.com/arstechnica/index
+    topics: [technology, science]
+    tier: 1
+    tier_note: Rated "generally reliable" for technology on Wikipedia RSP; specialist reporters.
+  - id: the-verge
+    name: The Verge
+    type: article
+    url: https://www.theverge.com/rss/index.xml
+    topics: [technology]
+    tier: 2
+    tier_note: Generally reliable tech news; mixes in reviews and commentary.
+  - id: wired
+    name: Wired
+    type: article
+    url: https://www.wired.com/feed/rss
+    topics: [technology]
+    tier: 2
+    tier_note: Rated "generally reliable" on Wikipedia RSP; some opinion/feature-heavy content.
+  - id: mit-tech-review
+    name: MIT Technology Review
+    type: article
+    url: https://www.technologyreview.com/feed/
+    topics: [technology, science]
+    tier: 1
+    tier_note: MIT-owned magazine with expert editors; high factual rating.
+  - id: bbc-tech
+    name: BBC News – Technology
+    type: article
+    url: https://feeds.bbci.co.uk/news/technology/rss.xml
+    topics: [technology]
+    tier: 1
+    tier_note: BBC news desk; see bbc-world.
+
+  # ---------- Science ----------
+  - id: nature
+    name: Nature
+    type: article
+    url: https://www.nature.com/nature.rss
+    topics: [science]
+    tier: 1
+    tier_note: Leading peer-reviewed journal; feed mixes news and research articles.
+  - id: science-news-aaas
+    name: Science (AAAS) News
+    type: article
+    url: https://www.science.org/rss/news_current.xml
+    topics: [science]
+    tier: 1
+    tier_note: News desk of the journal Science; editorially independent science journalism.
+  - id: new-scientist
+    name: New Scientist
+    type: article
+    url: https://www.newscientist.com/feed/home/
+    topics: [science]
+    tier: 2
+    tier_note: Generally reliable science news; headlines can be sensational.
+  - id: quanta
+    name: Quanta Magazine
+    type: article
+    url: https://www.quantamagazine.org/feed/
+    topics: [science]
+    tier: 1
+    tier_note: Editorially independent (Simons Foundation); careful, expert-reviewed science writing.
+  - id: nasa
+    name: NASA News Releases
+    type: article
+    url: https://www.nasa.gov/news-release/feed/
+    topics: [science]
+    tier: 1
+    tier_note: Primary source (official agency releases); accurate but promotional of its own work.
+  - id: npr-science
+    name: NPR – Science
+    type: article
+    url: https://feeds.npr.org/1007/rss.xml
+    topics: [science]
+    tier: 1
+    tier_note: See npr-world.
+
+  # ---------- Health ----------
+  - id: stat-news
+    name: STAT
+    type: article
+    url: https://www.statnews.com/feed/
+    topics: [health, science]
+    tier: 1
+    tier_note: Specialist health/medicine newsroom (Boston Globe Media); high factual rating.
+  - id: kff-health-news
+    name: KFF Health News
+    type: article
+    url: https://kffhealthnews.org/feed/
+    topics: [health]
+    tier: 1
+    tier_note: Nonprofit health-policy newsroom; high factual rating, widely republished.
+  - id: bbc-health
+    name: BBC News – Health
+    type: article
+    url: https://feeds.bbci.co.uk/news/health/rss.xml
+    topics: [health]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: npr-health
+    name: NPR – Health
+    type: article
+    url: https://feeds.npr.org/1128/rss.xml
+    topics: [health]
+    tier: 1
+    tier_note: See npr-world.
+
+  # ---------- Business & economics ----------
+  - id: bbc-business
+    name: BBC News – Business
+    type: article
+    url: https://feeds.bbci.co.uk/news/business/rss.xml
+    topics: [business]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: economist-finance
+    name: The Economist – Finance & economics
+    type: article
+    url: https://www.economist.com/finance-and-economics/rss.xml
+    topics: [business]
+    tier: 1
+    tier_note: Rated "generally reliable" on Wikipedia RSP; paywalled; clear house editorial view.
+  - id: ft
+    name: Financial Times
+    type: article
+    url: https://www.ft.com/rss/home
+    topics: [business, world]
+    tier: 1
+    tier_note: Rated "generally reliable" on Wikipedia RSP; paywalled.
+  - id: npr-business
+    name: NPR – Business
+    type: article
+    url: https://feeds.npr.org/1006/rss.xml
+    topics: [business]
+    tier: 1
+    tier_note: See npr-world.
+
+  # ---------- Israel & Middle East ----------
+  - id: times-of-israel
+    name: The Times of Israel
+    type: article
+    url: https://www.timesofisrael.com/feed/
+    topics: [israel-middle-east]
+    tier: 2
+    tier_note: Generally reliable news desk; its separate "blogs" section is user-written (not in this feed).
+  - id: haaretz
+    name: Haaretz
+    type: article
+    url: https://www.haaretz.com/srv/haaretz-latest-headlines
+    topics: [israel-middle-east]
+    tier: 2
+    tier_note: Israel's paper of record, "generally reliable" on Wikipedia RSP; left-leaning, opinion-heavy.
+  - id: jpost
+    name: The Jerusalem Post
+    type: article
+    url: https://www.jpost.com/rss/rssfeedsfrontpage.aspx
+    topics: [israel-middle-east]
+    tier: 2
+    tier_note: Established Israeli daily, right-leaning; mixed reputation in recent years (review).
+  - id: ynetnews
+    name: Ynetnews
+    type: article
+    url: https://www.ynetnews.com/Integration/StoryRss3082.xml
+    topics: [israel-middle-east]
+    tier: 2
+    tier_note: English site of Yedioth Ahronoth, Israel's largest daily; mainstream, fast-moving.
+  - id: bbc-middle-east
+    name: BBC News – Middle East
+    type: article
+    url: https://feeds.bbci.co.uk/news/world/middle_east/rss.xml
+    topics: [israel-middle-east, world]
+    tier: 1
+    tier_note: See bbc-world; its Israel/Gaza coverage is disputed from several directions.
+  - id: al-monitor
+    name: Al-Monitor
+    type: article
+    url: https://www.al-monitor.com/rss
+    topics: [israel-middle-east]
+    tier: 2
+    tier_note: Regional specialist outlet with local correspondents; generally reliable.
+
+  # ---------- Culture ----------
+  - id: guardian-culture
+    name: The Guardian – Culture
+    type: article
+    url: https://www.theguardian.com/culture/rss
+    topics: [culture]
+    tier: 1
+    tier_note: See guardian-world; many reviews (opinion by nature).
+  - id: npr-arts
+    name: NPR – Arts & Life
+    type: article
+    url: https://feeds.npr.org/1008/rss.xml
+    topics: [culture]
+    tier: 1
+    tier_note: See npr-world.
+  - id: bbc-arts
+    name: BBC News – Entertainment & Arts
+    type: article
+    url: https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml
+    topics: [culture]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: the-atlantic
+    name: The Atlantic
+    type: article
+    url: https://www.theatlantic.com/feed/all/
+    topics: [culture, world]
+    tier: 2
+    tier_note: Rated "generally reliable" on Wikipedia RSP; large share of essays/opinion.
+
+  # ---------- Sports ----------
+  - id: bbc-sport
+    name: BBC Sport
+    type: article
+    url: https://feeds.bbci.co.uk/sport/rss.xml
+    topics: [sports]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: espn
+    name: ESPN
+    type: article
+    url: https://www.espn.com/espn/rss/news
+    topics: [sports]
+    tier: 2
+    tier_note: Major sports broadcaster; reliable for results/news, US-centric, business ties to leagues.
+  - id: guardian-sport
+    name: The Guardian – Sport
+    type: article
+    url: https://www.theguardian.com/sport/rss
+    topics: [sports]
+    tier: 1
+    tier_note: See guardian-world.
+
+  # ---------- Environment ----------
+  - id: guardian-environment
+    name: The Guardian – Environment
+    type: article
+    url: https://www.theguardian.com/environment/rss
+    topics: [environment]
+    tier: 1
+    tier_note: See guardian-world; strong climate desk, campaigning tone at times.
+  - id: carbon-brief
+    name: Carbon Brief
+    type: article
+    url: https://www.carbonbrief.org/feed/
+    topics: [environment, science]
+    tier: 1
+    tier_note: Specialist climate science/policy site; fact-checked, data-driven.
+  - id: inside-climate-news
+    name: Inside Climate News
+    type: article
+    url: https://insideclimatenews.org/feed/
+    topics: [environment]
+    tier: 2
+    tier_note: Pulitzer-winning nonprofit newsroom; mission-driven framing.
+  - id: yale-e360
+    name: Yale Environment 360
+    type: article
+    url: https://e360.yale.edu/feed.xml
+    topics: [environment, science]
+    tier: 1
+    tier_note: Published by Yale School of the Environment; expert contributors.
+
+  # ---------- Video (YouTube channel RSS) ----------
+  - id: yt-pbs-newshour
+    name: PBS NewsHour (YouTube)
+    type: video
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UC6ZFN9Tx6xh-skXCuRHCDpQ
+    topics: [world]
+    tier: 1
+    tier_note: US public-TV news program; high factual rating.
+  - id: yt-kurzgesagt
+    name: Kurzgesagt (YouTube)
+    type: video
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q
+    topics: [science]
+    tier: 2
+    tier_note: Science explainers with published source lists; simplifies, occasionally corrected.
+  - id: yt-veritasium
+    name: Veritasium (YouTube)
+    type: video
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCHnyfMqiRRG1u-2MsSQLbXA
+    topics: [science]
+    tier: 2
+    tier_note: Physics/science explainers by a PhD science communicator; some sponsored content.
+  - id: yt-3blue1brown
+    name: 3Blue1Brown (YouTube)
+    type: video
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCYO_jab_esuFRV4b17AJtAw
+    topics: [science, technology]
+    tier: 1
+    tier_note: Mathematics education; content is checkable proofs and derivations.
+  - id: yt-vox
+    name: Vox (YouTube)
+    type: video
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCLXo7UDZvByw2ixzpQCufnA
+    topics: [culture, world]
+    tier: 2
+    tier_note: Rated "generally reliable" on Wikipedia RSP; explanatory journalism with a left-leaning slant.
+
+  # ---------- Podcasts ----------
+  - id: pod-up-first
+    name: Up First (NPR)
+    type: podcast
+    url: https://feeds.npr.org/510318/podcast.xml
+    topics: [world]
+    tier: 1
+    tier_note: NPR's daily news briefing; see npr-world.
+  - id: pod-the-daily
+    name: The Daily (New York Times)
+    type: podcast
+    url: https://feeds.simplecast.com/54nAGcIl
+    topics: [world]
+    tier: 1
+    tier_note: NYT is "generally reliable" on Wikipedia RSP; narrative single-topic episodes.
+  - id: pod-bbc-global
+    name: Global News Podcast (BBC)
+    type: podcast
+    url: https://podcasts.files.bbci.co.uk/p02nq0gn.rss
+    topics: [world]
+    tier: 1
+    tier_note: See bbc-world.
+  - id: pod-planet-money
+    name: Planet Money (NPR)
+    type: podcast
+    url: https://feeds.npr.org/510289/podcast.xml
+    topics: [business]
+    tier: 1
+    tier_note: NPR economics show; see npr-world.
+  - id: pod-hard-fork
+    name: Hard Fork (New York Times)
+    type: podcast
+    url: https://feeds.simplecast.com/l2i9YnTd
+    topics: [technology]
+    tier: 2
+    tier_note: NYT tech show; conversational, mixes reporting and hosts' opinions.
